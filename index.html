@@ -3426,17 +3426,17 @@ function renderTreino(){
   let html = dateBar(k, "Treino de hoje");
   if (!wo){
     const preview = newSession(k);
+    html += secH("Montar meu treino", `${allExercises().length} exercícios`, true) + `<section class="panel">
+      ${S.myWo.length ? `<ul class="list-edit">${S.myWo.map(t => `<li><span>${esc(t.name)} <small class="muted">· ${t.ex.length} ${t.ex.length === 1 ? "exercício" : "exercícios"}</small></span><button class="add" data-tpl="${t.id}">Começar</button>${Community ? `<button class="mini${t.sid ? " on" : ""}" data-tplpub="${t.id}" aria-label="${t.sid ? "Tirar da comunidade" : "Publicar na comunidade"}" title="${t.sid ? "Na comunidade" : "Publicar na comunidade"}">${t.sid ? "★" : "☆"}</button>` : ""}<button class="mini" data-tplsend="${t.id}" aria-label="Enviar ${esc(t.name)} por link" title="Enviar">↗</button><button class="mini del" data-tplrm="${t.id}" aria-label="Apagar ${esc(t.name)}">×</button></li>`).join("")}</ul>`
+        : `<p class="note" style="margin:0 0 4px">Escolha os exercícios que quiser da lista completa, por grupo muscular. Depois salve o treino para repetir nos próximos dias.</p>`}
+      <button class="newmeal" id="freeWo" style="margin-top:10px">+ Treino livre</button>
+      ${Community && S.myWo.length ? `<p class="note" style="margin:8px 0 0">☆ publica o treino na comunidade; ↗ manda por link.</p>` : ""}</section>`;
     html += `<section class="panel red" style="margin-top:12px"><div class="label">${esc(prog.tag)}</div><div class="prog-name">${esc(prog.name)}</div>
       <p class="note" style="margin:0 0 12px">${esc(prog.about)}</p>
       <div class="label" style="margin-bottom:6px">Próxima sessão · ${esc(preview.name)}</div>
       <table class="mac"><tbody>${preview.ex.map(e => `<tr><td>${esc(e.n)}</td><td>${e.t}</td></tr>`).join("")}</tbody></table>
       <div class="row" style="margin-top:14px"><button class="btn grow" id="startWo">Começar treino</button><button class="btn ghost" id="chgProg">Trocar</button></div></section>`;
     html += actsHTML(k);
-    html += secH("Montar meu treino", `${allExercises().length} exercícios`, true) + `<section class="panel">
-      ${S.myWo.length ? `<ul class="list-edit">${S.myWo.map(t => `<li><span>${esc(t.name)} <small class="muted">· ${t.ex.length} ${t.ex.length === 1 ? "exercício" : "exercícios"}</small></span><button class="add" data-tpl="${t.id}">Começar</button>${Community ? `<button class="mini${t.sid ? " on" : ""}" data-tplpub="${t.id}" aria-label="${t.sid ? "Tirar da comunidade" : "Publicar na comunidade"}" title="${t.sid ? "Na comunidade" : "Publicar na comunidade"}">${t.sid ? "★" : "☆"}</button>` : ""}<button class="mini" data-tplsend="${t.id}" aria-label="Enviar ${esc(t.name)} por link" title="Enviar">↗</button><button class="mini del" data-tplrm="${t.id}" aria-label="Apagar ${esc(t.name)}">×</button></li>`).join("")}</ul>`
-        : `<p class="note" style="margin:0 0 4px">Escolha os exercícios que quiser da lista completa, por grupo muscular. Depois salve o treino para repetir nos próximos dias.</p>`}
-      <button class="newmeal" id="freeWo" style="margin-top:10px">+ Treino livre</button>
-      ${Community && S.myWo.length ? `<p class="note" style="margin:8px 0 0">☆ publica o treino na comunidade; ↗ manda por link.</p>` : ""}</section>`;
     if (Community){
       const mine = new Set(S.myWo.map(t => t.sid).filter(Boolean)), me = Community.uid();
       const list = Object.entries(Community.coll("workouts")).filter(([id, w]) => !mine.has(id) && w.uid !== me).sort((a, b) => String(b[1].t || "").localeCompare(String(a[1].t || "")));
