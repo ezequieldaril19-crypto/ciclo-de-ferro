@@ -134,6 +134,10 @@ h2.sec small{font-family:var(--f-body);font-size:12px;color:var(--muted);letter-
 .meal-h{display:flex;align-items:center;gap:8px}
 .meal-h h3{margin:0;font-family:var(--f-impact);font-weight:400;font-size:20px;letter-spacing:.04em;text-transform:uppercase;min-width:0;overflow-wrap:anywhere}
 .meal-h .mk{margin-left:auto;font-size:14px;color:var(--muted);white-space:nowrap}
+.meal-mac{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.meal-mac span{display:flex;justify-content:space-between;align-items:baseline;gap:6px;background:#08080b;border-top:3px solid var(--line-2);padding:6px 8px 5px;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);min-width:0}
+.meal-mac b{color:var(--ink);font-size:16px;font-weight:700;letter-spacing:0;text-transform:none;white-space:nowrap}
+.meal-mac .p{border-top-color:var(--prot)} .meal-mac .c{border-top-color:var(--carb)} .meal-mac .f{border-top-color:var(--fat)}
 .add{background:var(--ink);color:#0b0b0e;border:0;font-family:var(--f-impact);font-size:15px;letter-spacing:.06em;text-transform:uppercase;padding:6px 12px 5px;flex:none}
 .add:active{background:var(--red);color:var(--ink)}
 .dots{background:none;border:0;color:var(--muted);width:32px;height:32px;font-size:20px;line-height:1;flex:none}
@@ -2078,9 +2082,10 @@ function renderHoje(){
   if (orphans.length) sections.push({id:"__outros", n:"Outros", menu:false});
   sections.forEach(sec => {
     const its = !d ? [] : sec.id === "__outros" ? orphans : d.items.filter(i => i.m === sec.id);
-    const mk = its.reduce((a,i) => a + itemMacros(i).kcal, 0);
+    const mk = its.reduce((a,i) => a + itemMacros(i).kcal, 0), mm = its.reduce((a,i) => { const m = itemMacros(i); a.p += m.p; a.c += m.c; a.f += m.f; return a; }, {p:0, c:0, f:0});
     html += `<section class="panel"><div class="meal-h"><h3>${esc(sec.n)}</h3><span class="mk num">${its.length ? r0(mk)+" kcal" : ""}</span>
       ${sec.menu ? `${ui.clip ? `<button class="add paste" data-paste="${sec.id}" aria-label="Colar em ${esc(sec.n)}">Colar</button>` : `<button class="add" data-add="${sec.id}" aria-label="Adicionar em ${esc(sec.n)}">+ Add</button>`}<button class="dots" data-menu="${sec.id}" aria-label="Opções de ${esc(sec.n)}">⋮</button>` : ""}</div>`;
+    if (its.length) html += `<div class="meal-mac num" aria-label="Nesta refeição: proteína ${r0(mm.p)} g, carboidrato ${r0(mm.c)} g, gordura ${r0(mm.f)} g"><span class="p">Prot<b>${r0(mm.p)} g</b></span><span class="c">Carbo<b>${r0(mm.c)} g</b></span><span class="f">Gord<b>${r0(mm.f)} g</b></span></div>`;
     html += its.length ? `<ul class="items">${its.map(i => { const m = itemMacros(i); return `<li class="sw"><div class="sw-bg" aria-hidden="true">Remover</div><button class="sw-fg" data-edit="${i.id}"><span class="nm">${esc(i.n)}<small class="num">${esc(amountText(i))} · P ${r0(m.p)} · C ${r0(m.c)} · G ${r0(m.f)}</small></span><span class="kc num">${r0(m.kcal)} kcal</span></button></li>`; }).join("")}</ul>` : `<div class="empty-meal">Nada registrado.</div>`;
     html += `</section>`;
   });
