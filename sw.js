@@ -1,5 +1,6 @@
 // Service worker do Muscle Land: guarda o app para funcionar sem internet.
-const CACHE = "ciclo-de-ferro-ia-1";
+const CACHE = "ciclo-de-ferro-produtos-1";
+const PROD_CACHE = "muscle-land-produtos";
 const ASSETS = ["./", "index.html", "manifest.webmanifest", "fonts/anton-latin-400-normal.woff2", "fonts/barlow-semi-condensed-latin-400-normal.woff2", "fonts/barlow-semi-condensed-latin-500-normal.woff2", "fonts/barlow-semi-condensed-latin-600-normal.woff2", "fonts/barlow-semi-condensed-latin-700-normal.woff2", "fonts/permanent-marker-latin-400-normal.woff2", "icons/apple-touch-icon.png", "icons/favicon-32.png", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/og-image.jpg", "vendor/chart.umd.js", "vendor/fbsdk.js", "vendor/zxing.min.js", "data/taco.js"];
 
 self.addEventListener("install", event => {
@@ -30,6 +31,18 @@ self.addEventListener("fetch", event => {
         return res;
       }).catch(() => caches.match("index.html", {ignoreSearch:true}).then(r => r || caches.match("./")))
     );
+    return;
+  }
+  // Base de produtos (arquivo grande): guardada à parte, para não baixar de novo a cada versão do app.
+  // A versão vai no endereço (?v=data); quando muda, a cópia antiga é apagada.
+  if (url.pathname.endsWith("/data/produtos.json")){
+    event.respondWith(caches.open(PROD_CACHE).then(c => c.match(req).then(hit => hit || fetch(req).then(res => {
+      if (res.ok){
+        const copy = res.clone();
+        c.keys().then(ks => Promise.all(ks.filter(k => k.url !== req.url).map(k => c.delete(k)))).then(() => c.put(req, copy));
+      }
+      return res;
+    }))));
     return;
   }
   // Fontes, ícones e bibliotecas: do cache primeiro
