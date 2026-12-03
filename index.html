@@ -174,6 +174,18 @@ input:focus,select:focus,textarea:focus{border-color:var(--blue);outline:none;bo
 label.btn{display:block;text-align:center;cursor:pointer;line-height:1.2}
 .note{font-size:13px;color:var(--muted)}
 .note.warn{color:var(--hazard)}
+/* Novidades */
+.news{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.news li{background:var(--panel-2);border-left:3px solid var(--blue);padding:12px 12px 13px}
+.news li.r{border-left-color:var(--red)}
+.news .nh{display:flex;gap:10px;align-items:flex-start}
+.news .ni{font-size:22px;line-height:1.1;flex:none;width:28px;text-align:center}
+.news .nt{font-family:var(--f-impact);letter-spacing:.04em;text-transform:uppercase;font-size:17px;line-height:1.15;display:block}
+.news p{margin:5px 0 0;font-size:14.5px;line-height:1.35;color:var(--muted)}
+.news p.help{color:var(--ink)}
+.news p.help b{color:var(--blue-hot)}
+.news li.r p.help b{color:var(--red-hot)}
+.news .go{margin-top:9px;background:none;border:1px solid var(--line-2);color:var(--ink);padding:6px 12px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .banner p{margin:0 0 12px}
 
 /* Abas inferiores */
@@ -4369,7 +4381,8 @@ function renderAjustes(){
     <button class="btn ghost wide" id="wipe" style="color:var(--red-hot)">Apagar todos os dados</button>
     <div id="wipeConfirm" hidden><p class="note warn" style="margin:0 0 8px">Isso apaga refeições, pesos, medidas, treinos e ajustes. Não dá para desfazer.</p><div class="row"><button class="btn grow" id="wipeYes">Apagar tudo</button><button class="btn ghost" id="wipeNo">Cancelar</button></div></div>
   </div>`);
-  html += G("setAbout", "Sobre o app", "fontes e privacidade", `<div class="stack">
+  html += G("setAbout", "Sobre o app", "novidades, fontes e privacidade", `<div class="stack">
+    <button class="btn ghost wide" id="newsBtn">Ver as novidades do app</button>
     <p class="note" style="margin:0">Alimentos: TACO 4ª edição (NEPA/Unicamp) e Tabelas de Composição Nutricional do IBGE (POF 2008-2009), ao todo 1.972 itens. Suplementos com valores médios de rótulos.</p>
     <p class="note" style="margin:0">Industrializados: ${prodState === 2 ? PRODUCTS.length.toLocaleString("pt-BR") + " produtos" : "produtos"} vendidos no Brasil, com a tabela do rótulo, do <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener" style="color:var(--blue-hot)">Open Food Facts</a> (base colaborativa, licença <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener" style="color:var(--blue-hot)">ODbL</a>), atualizada em dezembro de 2026. Confira com a embalagem: quem cadastra são voluntários.</p>
     <p class="note" style="margin:0"><a href="https://ezequieldaril19-crypto.github.io/ciclo-de-ferro/privacidade.html" target="_blank" rel="noopener" style="color:var(--blue-hot)">Política de privacidade</a></p>
@@ -4380,6 +4393,7 @@ function renderAjustes(){
   if (ui.scrollTo){ document.getElementById(ui.scrollTo)?.scrollIntoView({block:"start"}); ui.scrollTo = null; }
 
   const bindNum = (id, fn) => $(id)?.addEventListener("change", e => { const v = num(e.target.value); if (v != null) { fn(v); touchSettings(); render(); } });
+  $("#newsBtn")?.addEventListener("click", openNews);
   $("#sSex").onchange = e => { S.sex = e.target.value; touchSettings(); render(); };
   bindNum("#sAge", v => S.age = Math.round(v));
   bindNum("#sH", v => S.height = v);
@@ -4695,6 +4709,41 @@ function bindReminders(){
 }
 
 /* ================= Início ================= */
+/* ===== Novidades: abre uma vez quando o app ganha mudanças que valem contar ===== */
+const NEWS_ID = "2026-12-03", NEWS_KEY = "cicloFerro.novidades";
+const NEWS = [
+  {ic:"🥫", t:"Quase 20 mil alimentos", d:"Entraram 17.797 produtos de marca vendidos no Brasil, com a tabela do rótulo: Nescau, iogurtes, whey, pão de queijo, refrigerantes e muito mais. O código de barras acha esses produtos até sem internet.", h:"você acha exatamente o que comeu e não precisa cadastrar o produto na mão."},
+  {ic:"🏃", t:"Cardio com gasto calórico", r:1, d:"Na aba Treino, registre caminhada, corrida, bike e outras atividades. Caminhada e corrida usam a distância e o seu peso; as demais, o tempo.", h:"você sabe quanto o cardio gastou de verdade, sem chute.", go:"act", gl:"Registrar atividade"},
+  {ic:"⚖️", t:"Comida − Exercício = Saldo", d:"Sua meta do dia fica fixa e o exercício é descontado do que você comeu. Dá para desligar em Ajustes.", h:"você vê na hora quanto ainda cabe no dia depois de treinar.", go:"hoje", gl:"Ver meu dia"},
+  {ic:"🍽️", t:"Macros de cada refeição", r:1, d:"Logo abaixo do nome de cada refeição aparecem a proteína, o carboidrato e a gordura dos alimentos dela.", h:"você confere se o pós-treino bateu a proteína sem fazer conta."},
+  {ic:"🥧", t:"Pizza de macros no painel", d:"O painel do dia mostra num gráfico de pizza como suas calorias se dividem entre proteína, carboidrato e gordura.", h:"você enxerga de relance se o dia está equilibrado."},
+  {ic:"🏋️", t:"Montar meu treino em primeiro", r:1, d:"A aba Treino abre direto na sua divisão; o programa do app vem logo abaixo.", h:"quem treina com a própria ficha chega nela com um toque.", go:"treino", gl:"Abrir o Treino"},
+  {ic:"🤖", t:"IA mais rápida e estável", d:"Falar e Foto não travam mais quando o servidor está cheio: o app troca de modelo sozinho e responde em segundos.", h:"você registra a refeição falando, mesmo em horário de pico."},
+  {ic:"☁️", t:"Histórico protegido", r:1, d:"A sincronização agora junta os registros dia a dia, em vez de trocar o mês inteiro. E existe um botão para voltar como estava antes da última sincronização.", h:"você usa o app em mais de um celular sem medo de perder dieta e treinos."},
+  {ic:"⚙️", t:"Ajustes organizados", d:"As configurações ficaram em quatro grupos: Você, Dieta, Treino e Conta e app.", h:"você acha o que procura sem rolar uma tela cheia de opções.", go:"ajustes", gl:"Ver os Ajustes"}
+];
+function openNews(){
+  try{ localStorage.setItem(NEWS_KEY, NEWS_ID); }catch(e){}
+  openSheet(`${sheetHead("Novidades")}
+    <p class="note" style="margin:-4px 0 2px;font-size:14px">O que mudou no Muscle Land no último mês, e como isso ajuda você.</p>
+    <ul class="news">${NEWS.map((n, i) => `<li${n.r ? ` class="r"` : ""}><div class="nh"><span class="ni" aria-hidden="true">${n.ic}</span><div style="min-width:0">
+      <span class="nt">${esc(n.t)}</span><p>${esc(n.d)}</p><p class="help"><b>Como te ajuda:</b> ${esc(n.h)}</p>
+      ${n.go ? `<button class="go" data-go="${n.go}">${esc(n.gl)} →</button>` : ""}</div></div></li>`).join("")}</ul>
+    <button class="btn wide" data-close>Bora treinar</button>
+    <p class="note" style="margin:0;text-align:center">Dá para rever esta tela em Ajustes › Sobre o app.</p>`);
+  $("#sheetRoot").querySelectorAll("[data-go]").forEach(b => b.onclick = () => {
+    const go = b.dataset.go; closeSheet();
+    ui.tab = go === "act" ? "treino" : go; render(); window.scrollTo({top:0});
+    if (go === "act") setTimeout(() => document.getElementById("actSec")?.scrollIntoView({block:"start", behavior:"smooth"}), 60);
+  });
+}
+function maybeShowNews(){
+  if (!S.setup) { try{ localStorage.setItem(NEWS_KEY, NEWS_ID); }catch(e){} return; } // quem acabou de chegar já vê tudo novo
+  let seen = null; try{ seen = localStorage.getItem(NEWS_KEY); }catch(e){ return; }
+  if (seen === NEWS_ID || $("#sheetRoot").innerHTML || $(".consent")) return;
+  openNews();
+}
+
 /* ===== Versão instalável: offline, instalação, backup em arquivo, atualização ===== */
 const APP_BUILD = "15/10/2026 21:00";
 if ("serviceWorker" in navigator){
@@ -4777,6 +4826,7 @@ loadLocal();
 render();
 // a base de produtos chega depois, sem atrasar a abertura do app
 (window.requestIdleCallback || (fn => setTimeout(fn, 1500)))(() => loadProducts(), {timeout: 4000});
+setTimeout(maybeShowNews, 700);
 initCloud();
 setTimeout(handleIncomingLink, 300);
 initAccount();
