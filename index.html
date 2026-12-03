@@ -1348,8 +1348,9 @@ async function remoteSearch(q){
 const MLAI = (() => {
   const CFG = {"apiKey": "AIzaSyCQjHZOPWrZSrc_rdJ1na0oC1GHAVtrl7w", "projectId": "muscle-land-852a7", "fs": "https://firestore.googleapis.com", "auth": "https://identitytoolkit.googleapis.com", "token": "https://securetoken.googleapis.com", "recaptcha": "6LemUe8tAAAAAHp5YqwBTauFygaIiXCwIacBnJxO", "appId": "1:98331382211:web:bea903f00ab895b4bead76", "authDomain": "muscle-land-852a7.firebaseapp.com", "messagingSenderId": "98331382211", "vapid": "BDbwvI7AFq_2JlBV2CeHhlV35roRPLA5xfbxP6mFalNUXliT-0_yqmYea4M857V5qSZBoVe6CJhNxKzp3bG8U94", "account": true};
   if (!CFG || !CFG.apiKey || !CFG.appId || !CFG.recaptcha) return null;
-  const MODELS = CFG.models || ["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"];
-  let ready = null, modelIdx = 0, loaded = null;
+  // do mais rápido e estável ao reserva; se um estiver fora do ar ou sobrecarregado, o app passa para o próximo
+  const MODELS = CFG.models || ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
+  let ready = null, modelIdx = 0, modelAt = 0, loaded = null;
   function load(){
     if (!ready) ready = new Promise((res, rej) => {
       if (window.MLFB) return res(window.MLFB);
@@ -1371,24 +1372,31 @@ const MLAI = (() => {
   function wrap(e){
     const msg = String((e && (e.message || e.code)) || e);
     const err = new Error(msg);
-    err.code = /429|quota|rate|resource.?exhausted/i.test(msg) ? "rate_limited"
-      : /app.?check|attest|recaptcha|403|permission/i.test(msg) ? "appcheck"
-      : !navigator.onLine || /network|fetch|Failed to fetch/i.test(msg) ? "offline"
+    // atenção: toda mensagem do Firebase traz "Error fetching from ...generateContent", então não dá para procurar "rate" ou "fetch" soltos
+    err.code = !navigator.onLine || /Failed to fetch|NetworkError|network error|ERR_[A-Z_]+/i.test(msg) ? "offline"
+      : /\[429|quota|rate.?limit|resource.?exhausted|too many requests/i.test(msg) ? "rate_limited"
+      : /\[50[0-4]|high demand|overloaded|unavailable|try again later|timed? ?out|timeout|abort|deadline/i.test(msg) ? "busy"
+      : /app.?check|attest|recaptcha|\[403|permission/i.test(msg) ? "appcheck"
       : /safety|blocked/i.test(msg) ? "image_rejected" : "failed";
     return err;
   }
-  async function generate(parts, json){
+  async function generate(parts, json, wait = 12000){
     const {F, ai} = await load();
     let last;
+    if (modelIdx && Date.now() - modelAt > 10*60000) modelIdx = 0; // depois de 10 min, volta a tentar o modelo principal
     for (let i = modelIdx; i < MODELS.length; i++){
       try{
-        const model = F.getGenerativeModel(ai, {model:MODELS[i], generationConfig: json ? {responseMimeType:"application/json", temperature:0.2} : {temperature:0.6, maxOutputTokens:900}});
+        // tempo máximo por modelo: o padrão do Firebase é 3 minutos, e um modelo sobrecarregado pode demorar 30 s só para recusar
+        const model = F.getGenerativeModel(ai, {model:MODELS[i], generationConfig: json ? {responseMimeType:"application/json", temperature:0.2} : {temperature:0.6, maxOutputTokens:900}}, {timeout:wait});
         const r = await model.generateContent(parts);
-        modelIdx = i;
+        modelIdx = i; modelAt = Date.now();
         return r.response.text();
       }catch(e){
         last = e;
-        if (!/not.?found|404|is not supported|unsupported model|no longer available/i.test(String(e && e.message))) throw wrap(e);
+        const m = String(e && e.message);
+        // modelo inexistente, sobrecarregado ou sem cota: tenta o próximo da lista; App Check, conteúdo bloqueado e sem internet param aqui
+        const next = /not.?found|\[404|is not supported|unsupported model|no longer available|\[50[0-4]|high demand|overloaded|unavailable|try again later|\[429|quota|resource.?exhausted|timed? ?out|timeout|abort|deadline/i.test(m);
+        if (!next) throw wrap(e);
       }
     }
     throw wrap(last);
@@ -1409,7 +1417,7 @@ const MLAI = (() => {
     async json(prompt, opts = {}){
       const parts = [prompt];
       for (const f of opts.images || []) parts.push(await filePart(f));
-      return parseJSON(await generate(parts, true));
+      return parseJSON(await generate(parts, true, parts.length > 1 ? 25000 : 12000));
     },
     async text(prompt){ return generate([prompt], false); },
     async appCheckToken(){
@@ -1797,7 +1805,7 @@ async function aiCall(kind, ...args){
   if (e.google && !S.aiOk && !(await aiConsent())){ const x = new Error("declined"); x.code = "declined"; throw x; }
   return e[kind](...args);
 }
-const aiErrMsg = e => ({rate_limited:"A IA grátis está no limite agora. Tente de novo em 1 minuto.", appcheck:"A IA não reconheceu este aparelho. Atualize o app e tente de novo.", offline:"Sem internet agora. Tente de novo quando conectar.",
+const aiErrMsg = e => ({rate_limited:"A IA grátis está no limite agora. Tente de novo em 1 minuto.", busy:"A IA do Google está sobrecarregada neste momento. Tente de novo em alguns minutos.", appcheck:"A IA não reconheceu este aparelho. Atualize o app e tente de novo.", offline:"Sem internet agora. Tente de novo quando conectar.",
   image_rejected:"Essa imagem não pôde ser analisada. Tente outra foto.", not_granted:"Uso da IA não autorizado.", unavailable:"A IA não está disponível aqui."}[e && e.code] || "A IA não respondeu. Tente de novo.");
 
 // Procura na base o alimento mais parecido com o nome que a IA devolveu
@@ -2796,7 +2804,7 @@ function openFoodSheet({meal, edit, editFood, newFood, start, pick, back, exclud
         }catch(err){
           if (!$("#ocrMsg")) return;
           if (err && err.code === "declined"){ msg.textContent = "Tudo bem. Digite os valores da embalagem."; msg.className = "note"; return; }
-          const m = {not_granted:"Leitura por foto não autorizada. Digite os valores.", rate_limited:"A IA grátis está no limite agora. Espere 1 minuto ou digite os valores.", image_rejected:"Essa imagem não pôde ser usada. Tente outra foto.", appcheck:"A IA não reconheceu este aparelho. Atualize o app e tente de novo.", offline:"Sem internet agora. Digite os valores."}[err && err.code];
+          const m = {not_granted:"Leitura por foto não autorizada. Digite os valores.", rate_limited:"A IA grátis está no limite agora. Espere 1 minuto ou digite os valores.", busy:"A IA está sobrecarregada agora. Tente em alguns minutos ou digite os valores.", image_rejected:"Essa imagem não pôde ser usada. Tente outra foto.", appcheck:"A IA não reconheceu este aparelho. Atualize o app e tente de novo.", offline:"Sem internet agora. Digite os valores."}[err && err.code];
           msg.textContent = m || "A leitura falhou. Tente de novo ou digite os valores."; msg.className = "note warn";
           if (err && (err.code === "not_granted" || err.code === "sampling_disabled" || err.code === "images_unavailable")) $("#ocrBox label").hidden = true;
         }finally{ lbl.style.opacity = ""; e.target.value = ""; }
