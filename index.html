@@ -211,6 +211,20 @@ label.btn{display:block;text-align:center;cursor:pointer;line-height:1.2}
 .results{list-style:none;margin:0;padding:0;max-height:44vh;overflow:auto;border-top:1px solid var(--line)}
 .results li button{all:unset;display:block;width:100%;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .results li button:hover,.results li button:focus-visible{background:var(--panel-2)}
+/* ilustração do exercício */
+#exl li button{display:flex;align-items:center;gap:12px;padding:7px 2px}
+#exl .exs{min-width:0;display:flex;flex-direction:column}
+.exthumb{width:48px;height:48px;flex:none;background:var(--panel-2);display:block}
+.exthumb.sm{width:40px;height:40px;align-self:center}
+.exthumb svg{width:100%;height:100%;display:block}
+.exf .nb{fill:var(--ink);stroke:var(--panel-2);stroke-width:1.4;paint-order:stroke}
+.exf .fb{fill:#7d808c;stroke:var(--panel-2);stroke-width:1.4;paint-order:stroke}
+.exf .ghost{opacity:.2}.exf .flr{stroke:var(--line-2);stroke-width:1.2}
+.exf .eqr{fill:var(--panel-2);stroke:var(--red);stroke-width:2.2}.exf .eqh,.exf .eqrf{fill:var(--red)}
+.exf .eqb{fill:var(--blue)}.exf .eqm{fill:#3a3d48}.exf .eqs{stroke:#3a3d48;stroke-width:2;fill:none;stroke-linecap:round}
+.exf .eqk{stroke:#3a3d48;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round}.exf .smith{stroke-width:1.4;opacity:.8}
+.exf .eqbar{stroke:#9a9dab;stroke-width:1.6;fill:none;stroke-linecap:round}
+.exf .cab{stroke:var(--blue);stroke-width:1;stroke-dasharray:2 1.5;fill:none}.exf .eqball{fill:var(--panel-2);stroke:var(--blue);stroke-width:2}
 .results .rn{font-size:15px;overflow-wrap:anywhere}
 .results .rm{font-size:12px;color:var(--muted)}
 .results.saved{max-height:none;border-top:0}
@@ -619,6 +633,452 @@ const EX_GROUPS = {
 const EXERCISES = Object.entries(EX_GROUPS).flatMap(([g, list]) => list.split("|").map(n => ({n, g})));
 const EX_NAMES = new Set(EXERCISES.map(e => norm(e.n)));
 function allExercises(){ return EXERCISES.concat((S.customEx || []).filter(e => !EX_NAMES.has(norm(e.n))).map(e => ({n:e.n, g:e.g, mine:true}))); }
+
+/* ================= Ilustrações dos exercícios =================
+   Um rapaz desenhado em código (SVG 64x64), de lado ou de frente. Cada desenho mostra a posição
+   inicial apagada (A) e a final por cima (B); o equipamento muda conforme a variação do exercício. */
+const EXFIG = (() => {
+  const L = {t:17, ua:10, fa:9.5, th:13.5, sh:13, hd:7.6, hr:4.6};
+  const rad = a => a * Math.PI / 180, r1 = n => Math.round(n * 10) / 10;
+  const add = (p, a, len) => [p[0] + Math.cos(rad(a)) * len, p[1] + Math.sin(rad(a)) * len];
+  const ST = {torso:[5.6, 3.6], ua:[3.2, 2.2], fa:[2.5, 1.6], th:[3.8, 2.5], sh:[2.9, 1.7], foot:1.6, delt:3.4};
+
+  function joints(P){
+    const f = P.face || 1;
+    if (P.front){
+      const t = P.t ?? -90, hip = P.h, neck = add(hip, t, L.t - (P.sg || 0)), head = add(hip, t, L.t + L.hd - 1);
+      const sR = add(neck, t + 90, 5.5), sL = add(neck, t - 90, 5.5), hR = [hip[0] + 3.5, hip[1]], hL = [hip[0] - 3.5, hip[1]];
+      sR[1] += 1; sL[1] += 1;
+      const th = P.seat ? 5 : L.th;
+      const arm = (s, [u, fa], m) => { const e = add(s, m ? 180 - u : u, L.ua); return [s, e, add(e, m ? 180 - fa : fa, L.fa)]; };
+      const leg = (h, [u, s], m) => { const k = add(h, m ? 180 - u : u, th); return [h, k, add(k, m ? 180 - s : s, L.sh)]; };
+      const aR = arm(sR, P.a), aL = arm(sL, P.a2 || P.a, true), lR = leg(hR, P.l), lL = leg(hL, P.l2 || P.l, true);
+      return {front:true, hip, neck, head, sh:neck, sR, sL, hand:aR[2], hand2:aL[2], elbow:aR[1], foot:lR[2], foot2:lL[2], knee:lR[1], knee2:lL[1], near:{arm:aR, leg:lR}, far:{arm:aL, leg:lL}};
+    }
+    const hip = P.h, sh = add(hip, P.t, L.t), head = add(hip, P.ht ?? P.t, L.t + L.hd);
+    const arm = ([u, fa]) => { const e = add(sh, u, L.ua); return [sh, e, add(e, fa, L.fa)]; };
+    const leg = ([u, s], ft) => { const k = add(hip, u, L.th), an = add(k, s, L.sh); return [hip, k, an, add(an, ft ?? (s - 90 * f), 4.2)]; };
+    const aN = arm(P.a), aF = arm(P.a2 || P.a), lN = leg(P.l, P.ft), lF = leg(P.l2 || P.l, P.ft2 ?? P.ft);
+    return {hip, sh, head, hand:aN[2], hand2:aF[2], elbow:aN[1], foot:lN[2], foot2:lF[2], knee:lN[1], knee2:lF[1], near:{arm:aN, leg:lN}, far:{arm:aF, leg:lF}};
+  }
+  const circ = (o, r) => `M${r1(o[0] - r)} ${r1(o[1])}a${r} ${r} 0 1 0 ${r1(2 * r)} 0a${r} ${r} 0 1 0 ${r1(-2 * r)} 0Z`;
+  function capsule(p, q, a, b){
+    const dx = q[0] - p[0], dy = q[1] - p[1], len = Math.hypot(dx, dy) || 1, nx = -dy / len, ny = dx / len;
+    return `M${r1(p[0] + nx * a)} ${r1(p[1] + ny * a)}L${r1(q[0] + nx * b)} ${r1(q[1] + ny * b)}L${r1(q[0] - nx * b)} ${r1(q[1] - ny * b)}L${r1(p[0] - nx * a)} ${r1(p[1] - ny * a)}Z` + circ(p, a) + circ(q, b);
+  }
+  const limbArm = ([a, b, c]) => capsule(a, b, ...ST.ua) + capsule(b, c, ...ST.fa);
+  const limbLeg = ([a, b, c, d]) => capsule(a, b, ...ST.th) + capsule(b, c, ...ST.sh) + (d ? capsule(c, d, ST.foot, ST.foot * .8) : "");
+  function body(J){
+    const out = [];
+    out.push(`<path class="${J.front ? "nb" : "fb"}" d="${limbLeg(J.far.leg)}${limbArm(J.far.arm)}"/>`);
+    if (J.front){
+      const n = J.neck, h = J.hip, t = Math.atan2(n[1] - h[1], n[0] - h[0]) * 180 / Math.PI;
+      const a = add(n, t + 90, 7), b = add(n, t - 90, 7), c = add(h, t - 90, 5), d = add(h, t + 90, 5);
+      out.push(`<path class="nb" stroke-linejoin="round" d="M${r1(a[0])} ${r1(a[1])}L${r1(b[0])} ${r1(b[1])}L${r1(c[0])} ${r1(c[1] + 1.5)}L${r1(d[0])} ${r1(d[1] + 1.5)}Z${circ(J.sR, 3)}${circ(J.sL, 3)}${capsule(n, J.head, 1.9, 1.9)}${circ(J.head, L.hr)}"/>`);
+    } else {
+      out.push(`<path class="nb" d="${capsule(J.sh, J.hip, ...ST.torso)}${capsule(J.sh, J.head, 1.9, 1.9)}${circ(J.head, L.hr)}${circ(J.sh, ST.delt)}"/>`);
+    }
+    out.push(`<path class="nb" d="${limbLeg(J.near.leg)}${limbArm(J.near.arm)}"/>`);
+    return out.join("");
+  }
+
+  /* ---------- equipamento ---------- */
+  const pt = (J, k) => J[k] || J.hand;
+  const E = {
+    plate: (p, r = 5.4) => `<circle class="eqr" cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r}"/><circle class="eqh" cx="${r1(p[0])}" cy="${r1(p[1])}" r="1.2"/>`,
+    db: p => `<rect class="eqb" x="${r1(p[0] - 3.1)}" y="${r1(p[1] - 3.1)}" width="6.2" height="6.2" rx="1.6"/>`,
+    kb: p => `<path class="eqk" d="M${r1(p[0] - 2.2)} ${r1(p[1] + 1)}v-1.6a2.2 2.2 0 0 1 4.4 0v1.6"/><circle class="eqb" cx="${r1(p[0])}" cy="${r1(p[1] + 4)}" r="3.6"/>`,
+    handle: p => `<rect class="eqm" x="${r1(p[0] - 3.5)}" y="${r1(p[1] - 1.4)}" width="7" height="2.8" rx="1.2"/>`,
+    ball: (p, r = 4.6) => `<circle class="eqball" cx="${r1(p[0])}" cy="${r1(p[1])}" r="${r}"/>`,
+    roller: p => `<circle class="eqm" cx="${r1(p[0])}" cy="${r1(p[1])}" r="2.6"/>`,
+    cable: (from, p, rope) => `<path class="cab" d="M${from[0]} ${from[1]}L${r1(p[0])} ${r1(p[1])}"/><circle class="eqb" cx="${from[0]}" cy="${from[1]}" r="2"/>` + (rope ? "" : `<rect class="eqm" x="${r1(p[0] - 3)}" y="${r1(p[1] - 1.2)}" width="6" height="2.4" rx="1"/>`),
+    bar: (a, b) => { const y = (a[1] + b[1]) / 2, x1 = Math.min(a[0], b[0]) - 9, x2 = Math.max(a[0], b[0]) + 9;
+      return `<path class="eqbar" d="M${r1(x1)} ${r1(y)}H${r1(x2)}"/><rect class="eqrf" x="${r1(x1 - 1)}" y="${r1(y - 5)}" width="3" height="10" rx="1"/><rect class="eqrf" x="${r1(x2 - 2)}" y="${r1(y - 5)}" width="3" height="10" rx="1"/>`; },
+  };
+  function gear(J, P, eq){
+    if (!eq || eq === "none") return "";
+    const H = P.hold || ["hand"], both = P.both || J.front;
+    const off = q => [q[0] + (P.dx || 0), q[1] + (P.dy || 0)];
+    const spots = [off(pt(J, H[0]))].concat(both ? [off(pt(J, H[1] || "hand2"))] : []);
+    if (eq === "plate") return J.front && both ? E.bar(spots[0], spots[1]) : E.plate(add(spots[0], 0, 0), P.pr || 5.4);
+    if (eq === "small") return J.front && both ? E.bar(spots[0], spots[1]) : E.plate(spots[0], 3.6);
+    if (eq === "db") return spots.map(E.db).join("");
+    if (eq === "kb") return E.kb(spots[0]);
+    if (eq === "ball") return E.ball(J.front ? [(spots[0][0] + spots[1][0]) / 2, (spots[0][1] + spots[1][1]) / 2] : spots[0]);
+    if (eq === "machine") return spots.map(E.handle).join("");
+    if (eq === "cable" || eq === "rope"){
+      const from = P.cab || [56, 6], from2 = P.cab2;
+      return E.cable(from, spots[0], eq === "rope") + (from2 && spots[1] ? E.cable(from2, spots[1], eq === "rope") : "");
+    }
+    return "";
+  }
+  const extra = (J, list) => (list || []).map(x => {
+    if (x === "roller") return E.roller(J.foot);
+    if (x === "football") return E.ball([J.foot[0] + 3, J.foot[1] + 1], 5);
+    if (x === "hipplate") return `<path class="cab" d="M${r1(J.hip[0])} ${r1(J.hip[1])}v7"/>` + E.plate([J.hip[0], J.hip[1] + 11], 4.2);
+    if (x === "chestplate") return E.plate([J.sh[0] + (J.hip[0] - J.sh[0]) * .3, J.sh[1] + (J.hip[1] - J.sh[1]) * .3 - 2], 3.8);
+    if (x === "backplate") return E.plate([J.sh[0] + (J.hip[0] - J.sh[0]) * .5, J.sh[1] + (J.hip[1] - J.sh[1]) * .5 - 4], 4);
+    if (x === "footpad") { const p = J.foot; return `<path class="eqk" d="M${r1(p[0] + 2.5)} ${r1(p[1] - 6)}l3 9"/>`; }
+    if (x === "band") return `<path class="cab" d="M${r1(J.knee[0])} ${r1(J.knee[1])}L${r1(J.knee2[0])} ${r1(J.knee2[1])}"/>`;
+    if (x === "strap") return `<path class="cab" d="M42 0L${r1(J.hand[0])} ${r1(J.hand[1])}"/>`;
+    if (x === "ankcable") return `<path class="cab" d="M58 58L${r1(J.foot[0])} ${r1(J.foot[1])}"/><circle class="eqb" cx="58" cy="58" r="2"/>`;
+    if (x === "ankcableL") return `<path class="cab" d="M5 58L${r1(J.foot[0])} ${r1(J.foot[1])}"/><circle class="eqb" cx="5" cy="58" r="2"/>`;
+    if (x === "rope") return `<path class="cab" d="M${r1(J.hand[0])} ${r1(J.hand[1])}q8 6 16 ${r1(58 - J.hand[1])}"/>`;
+    if (x === "jumprope") return `<path class="cab" d="M${r1(J.hand[0])} ${r1(J.hand[1])}C${r1(J.hand[0] - 26)} ${r1(J.hand[1] - 40)} ${r1(J.hand[0] - 30)} 70 ${r1(J.hand[0] - 2)} 62"/>`;
+    if (x === "tire") return `<ellipse class="eqm" cx="${r1(J.hand[0] + 4)}" cy="${r1(J.hand[1] + 2)}" rx="5" ry="10"/>`;
+    if (x === "wroller") return `<path class="cab" d="M${r1(J.hand[0])} ${r1(J.hand[1])}v16"/>` + E.plate([J.hand[0], J.hand[1] + 19], 3.4);
+    return "";
+  }).join("");
+
+  /* ---------- cenários ---------- */
+  const S = {
+    bench: `<path class="eqm" d="M8 42.6h39v3.4H8z"/><path class="eqs" d="M13 46v15M42 46v15"/>`,
+    benchLow: `<path class="eqm" d="M6 51h34v3H6z"/><path class="eqs" d="M10 54v7M36 54v7"/>`,
+    incline: `<path class="eqk" d="M48 47.5H35L18.5 35.8"/><path class="eqs" d="M34 49v12M46 49v12"/>`,
+    decline: `<path class="eqk" d="M41 41.8L11 48.8"/><path class="eqs" d="M27 46v15"/><circle class="eqm" cx="52" cy="40" r="2.2"/>`,
+    seat: `<path class="eqm" d="M15 46h23v3H15z"/><path class="eqs" d="M26 49v12M19.5 46V20"/>`,
+    stool: `<path class="eqm" d="M15 46h23v3H15z"/><path class="eqs" d="M26 49v12"/>`,
+    kneepad: `<circle class="eqm" cx="41" cy="38.6" r="2.6"/>`,
+    chestpad: `<path class="eqk" d="M37.5 20v18"/>`,
+    pullbar: `<path class="eqs" d="M14 5h38"/>`,
+    dipbar: `<path class="eqs" d="M18 32h26M40 32v29"/>`,
+    smith: `<path class="eqs smith" d="M21 2v59M41 2v59"/>`,
+    box: `<path class="eqm" d="M34 48.5h17V61H34z"/>`,
+    boxL: `<path class="eqm" d="M2 46h12v15H2z"/>`,
+    boxBack: `<path class="eqm" d="M12 46h11v15H12z"/>`,
+    step: `<path class="eqm" d="M27 58h14v3H27z"/>`,
+    hyper: `<path class="eqk" d="M27 42l8-7"/><path class="eqk" d="M9 56l3 4"/><path class="eqs" d="M31 40L22 61M10 58l12 3"/>`,
+    hipbench: `<path class="eqm" d="M2 45h17v3H2z"/><path class="eqs" d="M6 48v13M16 48v13"/>`,
+    prone: `<path class="eqm" d="M6 43h42v3H6z"/><path class="eqs" d="M10 46v15M44 46v15"/>`,
+    proneHigh: `<path class="eqm" d="M8 33h40v3H8z"/><path class="eqs" d="M12 36v25M44 36v25"/>`,
+    proneIncl: `<path class="eqk" d="M20 45L42 30"/><path class="eqs" d="M24 46v15M38 36v25"/>`,
+    lp45: `<path class="eqk" d="M24 56L6 36"/><path class="eqm" d="M14 56h14v3H14z"/><path class="eqs smith" d="M30 50L56 20"/>`,
+    lpH: `<path class="eqk" d="M10 46V22"/><path class="eqm" d="M8 46h22v3H8z"/><path class="eqs" d="M18 49v12"/>`,
+    rack: `<path class="eqs" d="M46 36v25M44 44h5"/>`,
+    hackpad: `<path class="eqk smith" d="M18 8L32 50"/>`,
+    footplate: `<path class="eqk" d="M53 40v14"/>`,
+    ball: `<circle class="eqball" cx="52" cy="55.5" r="5.5"/>`,
+    wall: `<path class="eqs" d="M4 2v59"/>`,
+    sled: `<path class="eqm" d="M50 46h10v15H50z"/>`,
+    captain: `<path class="eqk" d="M22 14v24"/><path class="eqs" d="M22 38v23M26 29h10"/>`,
+    bigbox: `<path class="eqm" d="M38 44h18v17H38z"/>`,
+  };
+
+  /* ---------- poses ---------- */
+  const st = o => ({h:[30,32], t:-90, l:[90,90], a:[92,90], ...o});
+  const fr = o => ({h:[32,34], front:true, l:[92,90], a:[96,92], ...o});
+  const se = o => ({h:[26,43], t:-90, l:[0,90], a:[92,90], ...o});
+  const fs = o => ({h:[32,44], front:true, seat:true, l:[90,90], a:[96,92], ...o});
+  const lf = o => ({h:[40,39.4], t:180, l:[12,88], ...o});
+  const kn = o => ({h:[30,45.5], t:-90, l:[90,180], ft:180, a:[92,90], ...o});
+  const hinge = o => ({h:[24,34], t:-25, l:[72,102], a:[90,90], ...o});
+  const PT = {
+    // peito
+    pressFlat: {sc:"bench", A:lf({a:[62,-92]}), B:lf({a:[-84,-90]}), dy:-1},
+    pressFloor: {A:{h:[40,57], t:180, l:[-40,60], a:[80,-90]}, B:{h:[40,57], t:180, l:[-40,60], a:[-86,-90]}},
+    pressIncline: {sc:"incline", A:{h:[38,44], t:215, l:[15,90], a:[75,-80]}, B:{h:[38,44], t:215, l:[15,90], a:[-72,-80]}},
+    pressDecline: {sc:"decline", A:{h:[36,38], t:165, l:[-25,60], a:[60,-95]}, B:{h:[36,38], t:165, l:[-25,60], a:[-95,-95]}},
+    flyFlat: {sc:"bench", A:lf({a:[125,40]}), B:lf({a:[-86,-92]})},
+    flyIncline: {sc:"incline", A:{h:[38,44], t:215, l:[15,90], a:[125,60]}, B:{h:[38,44], t:215, l:[15,90], a:[-74,-82]}},
+    flyDecline: {sc:"decline", A:{h:[36,38], t:165, l:[-25,60], a:[110,40]}, B:{h:[36,38], t:165, l:[-25,60], a:[-96,-96]}},
+    chestMachine: {sc:"seat", A:se({a:[160,10]}), B:se({a:[2,0]})},
+    chestMachineUp: {sc:"seat", A:se({a:[160,-10]}), B:se({a:[-25,-25]})},
+    chestMachineDown: {sc:"seat", A:se({a:[160,25]}), B:se({a:[24,22]})},
+    pecDeck: {sc:"stool", both:true, A:fs({a:[-2,-90]}), B:fs({a:[168,-95]})},
+    xover: {both:true, cab:[4,4], cab2:[60,4], A:fr({a:[-22,-12]}), B:fr({a:[112,122]})},
+    xoverMid: {both:true, cab:[4,20], cab2:[60,20], A:fr({a:[-4,-2]}), B:fr({a:[150,-5]})},
+    xoverLow: {both:true, cab:[4,58], cab2:[60,58], A:fr({a:[42,42]}), B:fr({a:[150,-60]})},
+    pushup: {A:{h:[32.9,54.6], t:-9.3, l:[170.7,170.7], a:[156,38]}, B:{h:[31,48.3], t:-23.7, l:[156.3,156.3], a:[90,90]}},
+    dips: {sc:"dipbar", nf:true, A:{h:[31,37], t:-80, l:[105,160], a:[160,58]}, B:{h:[30,29], t:-90, l:[95,150], a:[90,90]}},
+    benchDip: {sc:"boxL", A:{h:[23,45], t:-90, l:[15,80], a:[149.5,45]}, B:{h:[22,38], t:-90, l:[52,52], a:[90,90]}},
+    pullover: {sc:"bench", both:false, A:lf({a:[170,172]}), B:lf({a:[-88,-88]})},
+    svend: {A:st({a:[110,-20]}), B:st({a:[-4,-4]})},
+    landmine: {lm:true, pr:3.6, A:st({h:[30,33], t:-80, l:[80,100], l2:[100,80], a:[115,-55]}), B:st({h:[30,33], t:-80, l:[80,100], l2:[100,80], a:[-40,-40]}), cab:null},
+    // costas
+    pullup: {sc:"pullbar", nf:true, A:{h:[31.3,42.4], t:-90, l:[60,150], a:[-85,-85]}, B:{h:[30,29], t:-90, l:[60,150], a:[15,-125]}},
+    pulldown: {sc:"seat kneepad", cab:[31,1], A:se({a:[-78,-80]}), B:se({a:[100,-48]})},
+    pulldownBack: {sc:"seat kneepad", cab:[28,1], A:se({a:[-82,-84]}), B:se({a:[140,-60]})},
+    pulldownKneel: {cab:[32,1], A:kn({a:[-80,-82]}), B:kn({a:[100,-48]})},
+    straightArm: {cab:[56,4], A:st({h:[28,32], t:-75, l:[85,95], a:[-30,-30]}), B:st({h:[28,32], t:-75, l:[85,95], a:[100,100]})},
+    row: {A:hinge({}), B:hinge({a:[148,85]})},
+    rowFlat: {A:{h:[20,36], t:-5, l:[72,105], a:[90,90]}, B:{h:[20,36], t:-5, l:[72,105], a:[160,80]}},
+    rowUpright: {A:hinge({t:-50, a:[95,95]}), B:hinge({t:-50, a:[150,80]})},
+    rowOneArm: {sc:"bench", A:{h:[20,30], t:-8, l:[80,95], l2:[115,180], a:[90,90], a2:[90,90]}, B:{h:[20,30], t:-8, l:[80,95], l2:[115,180], a:[160,80], a2:[90,90]}},
+    rowTbar: {A:hinge({a:[90,90]}), B:hinge({a:[148,85]}), lm:true},
+    rowChest: {sc:"proneIncl", A:{h:[20,44], t:-35, l:[100,90], a:[92,92]}, B:{h:[20,44], t:-35, l:[100,90], a:[165,75]}},
+    rowSeal: {sc:"proneHigh", A:{h:[22,31], t:0, l:[180,180], a:[90,90]}, B:{h:[22,31], t:0, l:[180,180], a:[170,70]}},
+    rowSeated: {sc:"benchLow footplate", cab:[60,46], A:{h:[22,48], t:-70, l:[-5,10], a:[5,5]}, B:{h:[22,48], t:-90, l:[-5,10], a:[165,5]}},
+    rowCable1: {cab:[58,30], A:st({a:[2,0], l:[80,95], l2:[100,85]}), B:st({a:[170,10], l:[80,95], l2:[100,85]})},
+    rowMachine: {sc:"seat chestpad", A:se({a:[0,0]}), B:se({a:[175,5]})},
+    rowInverted: {sc:"invbar", nf:false, A:{h:[27.6,51.1], t:-20.2, l:[159.8,159.8], a:[-80,-80]}, B:{h:[27.6,43.65], t:-35.4, l:[144.6,144.6], a:[-150,-11]}},
+    deadlift: {pr:5.4, A:{h:[24,42], t:-25, l:[15,107], a:[93,93]}, B:st({a:[92,92]})},
+    rackPull: {sc:"rack", A:{h:[25,37], t:-40, l:[40,100], a:[92,92]}, B:st({a:[92,92]})},
+    rdl: {A:st({a:[92,92]}), B:{h:[22,33], t:-15, l:[65,78], a:[92,92]}},
+    goodMorning: {hold:["sh"], A:st({a:[125,-55]}), B:{h:[22,33], t:-15, l:[65,78], a:[155,-25]}, dx:-1.5},
+    hyper: {sc:"hyper", A:{h:[31,38], t:70, l:[140,140], a:[100,-150]}, B:{h:[31,38], t:-38, l:[140,140], a:[60,-130]}},
+    superman: {A:{h:[30,57], t:0, l:[180,180], a:[0,0]}, B:{h:[30,57], t:-8, l:[190,190], a:[-14,-14]}},
+    // trapézio e ombros
+    shrug: {both:true, cab:[26,60], cab2:[38,60], A:fr({a:[96,92]}), B:fr({a:[96,92], sg:3.2})},
+    shrugIncl: {sc:"proneIncl", A:{h:[20,44], t:-35, l:[100,90], a:[92,92]}, B:{h:[20,44], t:-38, l:[100,90], a:[88,88]}},
+    yRaise: {sc:"proneIncl", A:{h:[20,44], t:-35, l:[100,90], a:[92,92]}, B:{h:[20,44], t:-35, l:[100,90], a:[-20,-20]}},
+    ohp: {both:true, z:.86, A:fr({a:[25,-95]}), B:fr({a:[-76,-88]})},
+    ohpSeat: {both:true, sc:"stool", A:fs({a:[25,-95]}), B:fs({a:[-76,-88]})},
+    ohpBack: {both:true, z:.86, A:fr({a:[15,-110]}), B:fr({a:[-76,-88]})},
+    ohp1: {both:false, z:.86, A:fr({a:[25,-95], a2:[96,92]}), B:fr({a:[-76,-88], a2:[96,92]})},
+    arnold: {both:true, sc:"stool", A:fs({a:[120,-100]}), B:fs({a:[-76,-88]})},
+    lateral: {both:true, A:fr({a:[96,92]}), B:fr({a:[-4,6]})},
+    lateral1: {both:false, cab:[6,58], A:fr({a:[110,110], a2:[96,92]}), B:fr({a:[-4,6], a2:[96,92]})},
+    lateralSeat: {both:true, sc:"stool", A:fs({a:[96,92]}), B:fs({a:[-4,6]})},
+    frontRaise: {cab:[34,60], A:st({a:[92,88]}), B:st({a:[-4,-4]})},
+    frontRaiseAlt: {A:st({a:[92,88], a2:[-4,-4]}), B:st({a:[-4,-4], a2:[92,88]})},
+    yFront: {both:true, z:.9, A:fr({a:[96,92]}), B:fr({a:[-55,-55]})},
+    rearDelt: {A:hinge({t:-15, a:[90,90]}), B:hinge({t:-15, a:[178,178]})},
+    rearDeltMachine: {sc:"seat chestpad", A:se({a:[0,0]}), B:se({a:[180,180]})},
+    rearDeltCable: {both:true, cab:[4,14], cab2:[60,14], A:fr({a:[158,175]}), B:fr({a:[-6,-4]})},
+    facePull: {cab:[58,12], A:st({a:[-4,-4]}), B:st({a:[-150,10]})},
+    facePullKneel: {cab:[58,24], A:kn({a:[-4,-4]}), B:kn({a:[-150,10]})},
+    uprightRow: {both:true, A:fr({a:[110,95]}), B:fr({a:[-10,160]})},
+    rotExt: {cab:[4,30], A:fr({a:[92,180], a2:[96,92]}), B:fr({a:[92,0], a2:[96,92]})},
+    rotInt: {cab:[60,30], A:fr({a:[92,0], a2:[96,92]}), B:fr({a:[92,180], a2:[96,92]})},
+    // bíceps
+    curl: {pr:3.6, cab:[40,60], A:st({a:[94,86]}), B:st({a:[98,-58]})},
+    curlAlt: {A:st({a:[94,86], a2:[98,-58]}), B:st({a:[98,-58], a2:[94,86]})},
+    curlDrag: {pr:3.6, A:st({a:[94,86]}), B:st({a:[125,-75]})},
+    preacher: {pr:3.6, cab:[56,58], sc:"stool preach", A:se({a:[40,50]}), B:se({a:[40,-80]})},
+    concentration: {sc:"stool", A:se({t:-62, a:[80,90]}), B:se({t:-62, a:[80,-55]})},
+    curlIncline: {sc:"incline", A:{h:[38,44], t:215, l:[15,90], a:[100,95]}, B:{h:[38,44], t:215, l:[15,90], a:[100,-35]}},
+    spider: {sc:"proneIncl", A:{h:[20,44], t:-35, l:[100,90], a:[92,92]}, B:{h:[20,44], t:-35, l:[100,90], a:[92,-40]}},
+    bayes: {cab:[4,56], A:st({a:[115,120]}), B:st({a:[112,-40]})},
+    curlHigh: {both:true, cab:[2,16], cab2:[62,16], A:fr({a:[-2,0]}), B:fr({a:[-2,-115]})},
+    curlMachine: {sc:"seat", A:se({a:[20,25]}), B:se({a:[20,-75]})},
+    // tríceps
+    pushdown: {cab:[44,2], A:st({a:[95,-45]}), B:st({a:[94,84]})},
+    pushdownSeat: {sc:"seat", A:se({a:[95,-45]}), B:se({a:[94,84]})},
+    pushdownCross: {both:false, cab:[4,4], A:fr({a:[150,-160], a2:[96,92]}), B:fr({a:[60,60], a2:[96,92]})},
+    skull: {pr:3.6, sc:"bench", cab:[4,46], A:lf({a:[-100,170]}), B:lf({a:[-96,-94]})},
+    skullIncl: {pr:3.6, sc:"incline", A:{h:[38,44], t:215, l:[15,90], a:[-110,165]}, B:{h:[38,44], t:215, l:[15,90], a:[-105,-100]}},
+    overhead: {pr:3.6, sc:"stool", cab:[8,58], A:se({a:[-100,100]}), B:se({a:[-96,-92]})},
+    kickback: {cab:[58,52], A:hinge({t:-20, a:[170,90]}), B:hinge({t:-20, a:[172,176]})},
+    // antebraço
+    wrist: {pr:3.4, sc:"stool", A:se({a:[75,8]}), B:se({a:[75,-12]})},
+    wristBack: {pr:3.6, A:st({a:[100,95]}), B:st({a:[100,88]})},
+    farmer: {A:st({l:[78,98], l2:[102,84]}), B:st({l:[102,84], l2:[78,98]})},
+    wroller: {ex:["wroller"], A:st({a:[0,0]}), B:st({a:[0,-8]})},
+    hang: {sc:"pullbar", nf:true, A:{h:[31.3,42.4], t:-90, l:[95,95], a:[-85,-85]}, B:{h:[31.3,42.4], t:-90, l:[95,95], a:[-85,-85]}},
+    grip: {A:st({a:[60,-10]}), B:st({a:[60,-25]})},
+    // pernas
+    squat: {hold:["sh"], dx:-1.5, A:st({a:[125,-55]}), B:{h:[23.2,44.4], t:-60, l:[10,115], a:[155,-25]}},
+    squatFront: {hold:["sh"], dx:3, A:st({a:[8,180]}), B:{h:[23.2,44.4], t:-60, l:[10,115], a:[38,210]}},
+    squatOver: {z:.86, A:st({a:[-95,-95]}), B:{h:[23.2,44.4], t:-60, l:[10,115], a:[-85,-85]}},
+    squatGoblet: {A:st({a:[100,-70]}), B:{h:[23.2,44.4], t:-60, l:[10,115], a:[110,-50]}},
+    squatDb: {A:st({a:[92,90]}), B:{h:[23.2,44.4], t:-60, l:[10,115], a:[98,95]}},
+    squatZercher: {hold:["elbow"], A:st({a:[80,-40]}), B:{h:[23.2,44.4], t:-60, l:[10,115], a:[100,-15]}},
+    squatMachine: {sc:"hackpad", A:st({h:[30,30], a:[125,-55]}), B:{h:[23.2,44.4], t:-72, l:[10,115], a:[150,-35]}},
+    squatJump: {z:.86, A:{h:[23.2,44.4], t:-60, l:[10,115], a:[130,130]}, B:st({h:[30,27], a:[-95,-95], ft:60})},
+    pistol: {A:st({a:[0,0]}), B:{h:[22,47], t:-62, l:[18,112], l2:[-2,-2], a:[-5,-5]}},
+    sissy: {A:st({a:[0,0]}), B:{h:[34.5,39], t:-112, l:[50,135], a:[-10,-10], ft:30}},
+    beltSquat: {ex:["hipplate"], A:st({a:[0,-10]}), B:{h:[23.2,44.4], t:-60, l:[10,115], a:[20,10]}},
+    legPress: {sc:"lp45", plat:true, A:{h:[20,50], t:-120, l:[-85,6], a:[60,30]}, B:{h:[20,50], t:-120, l:[-40,-40], a:[60,30]}},
+    legPressH: {sc:"lpH", plat:true, A:{h:[16,42], t:-100, l:[-30,40], a:[40,40]}, B:{h:[16,42], t:-100, l:[-2,-2], a:[40,40]}},
+    legPressV: {plat:true, A:{h:[30,56], t:180, l:[-50,-140], a:[10,10]}, B:{h:[30,56], t:180, l:[-80,-80], a:[10,10]}},
+    legExt: {sc:"seat", A:se({l:[0,90]}), B:se({l:[0,-5]}), ex:["roller"]},
+    lunge: {A:st({}), B:st({h:[28,41], l:[20,95], l2:[115,175]})},
+    lungeSide: {A:fr({}), B:fr({h:[26,38], l:[60,100], l2:[95,92]})},
+    bulgarian: {sc:"boxL", A:st({h:[28,34], l:[95,90], l2:[115,-150]}), B:st({h:[28,41], l:[20,95], l2:[115,-150]})},
+    stepUp: {sc:"box", z:.88, A:st({h:[28,34], l:[5,90], l2:[95,90]}), B:st({h:[40,22], l:[90,90]})},
+    legCurl: {sc:"prone", A:{h:[30,40], t:0, l:[180,180], a:[100,80], ft:180}, B:{h:[30,40], t:0, l:[180,-55], a:[100,80], ft:-55}, ex:["roller"]},
+    legCurlSeat: {sc:"seat", A:se({l:[0,0], ft:-60}), B:se({l:[0,118]}), ex:["roller"]},
+    legCurlStand: {A:st({}), B:st({l:[92,-150], l2:[90,90], ft:-150})},
+    nordic: {A:{h:[30,45.5], t:-90, l:[90,180], ft:180, a:[95,95]}, B:{h:[40.3,50.3], t:-40, l:[140,180], ft:180, a:[60,60]}},
+    ballCurl: {ex:["football"], A:{h:[30,52], t:170, l:[8,8], a:[100,100]}, B:{h:[32,48], t:160, l:[-40,70], a:[100,100]}},
+    hipThrust: {sc:"hipbench", hold:["hip"], dy:-5, A:{h:[32,53], t:-141.8, l:[-20,72], a:[30,10]}, B:{h:[35,42], t:180, l:[15,90], a:[0,0]}},
+    bridge: {hold:["hip"], dy:-5, A:{h:[32,58], t:180, l:[-40,60], a:[5,5]}, B:{h:[32,50], t:155, l:[-5,80], a:[5,5]}},
+    bridge1: {A:{h:[32,58], t:180, l:[-40,60], l2:[-60,-60], a:[5,5]}, B:{h:[32,50], t:155, l:[-5,80], l2:[-20,-20], a:[5,5]}},
+    quadKick: {A:{h:[26,45.5], t:-8, l:[90,180], ft:180, a:[92,92]}, B:{h:[26,45.5], t:-8, l:[190,190], l2:[90,180], ft2:180, a:[92,92]}},
+    cableKick: {ex:["ankcable"], A:st({a:[10,10]}), B:st({t:-80, a:[10,10], l:[125,125], l2:[90,90]})},
+    abductMachine: {sc:"stool", both:true, A:fs({l:[95,90]}), B:fs({l:[60,80]})},
+    adductMachine: {sc:"stool", both:true, A:fs({l:[60,80]}), B:fs({l:[95,90]})},
+    abductStand: {ex:["ankcableL"], A:fr({a:[100,95]}), B:fr({a:[100,95], l:[62,62]})},
+    adductStand: {ex:["ankcable"], A:fr({a:[100,95], l:[70,70]}), B:fr({a:[100,95], l:[100,100]})},
+    abductBand: {ex:["band"], A:fs({l:[95,90]}), B:fs({l:[62,82]}), sc:"stool"},
+    abductLying: {A:{h:[34,55], t:180, l:[-2,-2], a:[100,80]}, B:{h:[34,55], t:180, l:[-30,-30], l2:[-2,-2], a:[100,80]}},
+    pullThrough: {cab:[4,58], A:{h:[22,33], t:-15, l:[65,78], a:[115,120]}, B:st({a:[100,70]})},
+    kbSwing: {A:{h:[22,35], t:-20, l:[60,100], a:[112,120]}, B:st({a:[-2,-2]})},
+    // panturrilha
+    calf: {sc:"step", A:st({ft:0}), B:st({h:[30,29], ft:70})},
+    calfSeat: {sc:"stool", A:se({l:[0,90]}), B:se({h:[26,41], l:[8,90], ft:60}), ex:["kneeplate"]},
+    calfDonkey: {sc:"step", A:{h:[30,32], t:-5, l:[90,90], a:[90,90], ft:0}, B:{h:[30,29], t:-5, l:[90,90], a:[90,90], ft:70}},
+    tibialis: {sc:"wall", A:st({h:[14,32], ft:0}), B:st({h:[14,32], ft:-35})},
+    // abdômen
+    crunch: {A:{h:[36,57], t:180, l:[-60,60], a:[5,5]}, B:{h:[36,57], t:-150, l:[-60,60], a:[-20,-20]}},
+    crunchBike: {A:{h:[36,57], t:-160, l:[-60,30], l2:[-10,-10], a:[-120,60]}, B:{h:[36,57], t:-150, l:[-10,-10], l2:[-60,30], a:[-120,60]}},
+    crunchDecline: {sc:"decline", A:{h:[36,38], t:165, l:[-25,60], a:[-120,60]}, B:{h:[36,38], t:-140, l:[-25,60], a:[-130,40]}},
+    legRaise: {A:{h:[36,57], t:180, l:[-5,-5], a:[5,5]}, B:{h:[36,57], t:180, l:[-80,-80], a:[5,5]}},
+    scissor: {A:{h:[36,57], t:180, l:[-30,-30], l2:[-8,-8], a:[5,5]}, B:{h:[36,57], t:180, l:[-8,-8], l2:[-30,-30], a:[5,5]}},
+    vup: {A:{h:[34,57], t:180, l:[-2,-2], a:[178,178]}, B:{h:[34,57], t:-135, l:[-45,-45], a:[-50,-50]}},
+    tuck: {A:{h:[34,57], t:180, l:[-2,-2], a:[178,178]}, B:{h:[34,57], t:-110, l:[-35,45], a:[-8,-8]}},
+    hollow: {A:{h:[34,56], t:-172, l:[-10,-10], a:[-168,-168]}, B:{h:[34,56], t:-168, l:[-14,-14], a:[-164,-164]}},
+    deadBug: {A:{h:[36,57], t:180, l:[-90,0], a:[-90,-90]}, B:{h:[36,57], t:180, l:[-90,0], l2:[-8,-8], a:[-90,-90], a2:[178,178]}},
+    plank: {A:{h:[31.8,52.9], t:-13.3, l:[166.7,166.7], a:[90,0]}, B:{h:[31.8,52.9], t:-13.3, l:[166.7,166.7], a:[90,0]}},
+    climber: {A:{h:[31,48.3], t:-23.7, l:[156.3,156.3], a:[90,90]}, B:{h:[31,48.3], t:-23.7, l:[40,150], l2:[156.3,156.3], a:[90,90]}},
+    cableCrunch: {cab:[32,1], A:kn({a:[-120,60]}), B:kn({t:-25, a:[-40,80]}), rope:true},
+    machineCrunch: {sc:"seat", A:se({a:[-60,10]}), B:se({t:-45, a:[0,40]})},
+    hangRaise: {sc:"pullbar", nf:true, A:{h:[31.3,42.4], t:-90, l:[95,95], a:[-85,-85]}, B:{h:[31.3,42.4], t:-90, l:[-5,-5], a:[-85,-85]}},
+    hangKnee: {sc:"pullbar", nf:true, A:{h:[31.3,42.4], t:-90, l:[95,95], a:[-85,-85]}, B:{h:[31.3,42.4], t:-90, l:[-35,90], a:[-85,-85]}},
+    captain: {sc:"captain", A:{h:[26,38], t:-90, l:[92,92], a:[92,0]}, B:{h:[26,38], t:-90, l:[-5,-5], a:[92,0]}},
+    wheel: {A:{h:[20,46], t:-55, l:[90,180], ft:180, a:[85,82]}, B:{h:[20,50], t:-10, l:[75,180], ft:180, a:[8,8]}},
+    twist: {A:{h:[30,56], t:-120, l:[-30,20], a:[20,0]}, B:{h:[30,56], t:-120, l:[-30,20], a:[40,30]}},
+    chop: {cab:[4,4], A:fr({a:[-135,-135], a2:[-45,-45]}), B:fr({a:[45,45], a2:[150,150]})},
+    pallof: {cab:[4,30], A:st({a:[110,-20]}), B:st({a:[-2,-2]})},
+    sideBend: {A:fr({a:[96,92]}), B:fr({t:-78, a:[100,96]})},
+    vacuum: {A:st({a:[80,-120]}), B:st({a:[80,-120]})},
+    // funcional
+    burpee: {z:.86, A:{h:[31,48.3], t:-23.7, l:[156.3,156.3], a:[90,90]}, B:st({h:[30,28], a:[-95,-95], ft:60})},
+    clean: {A:{h:[24,42], t:-25, l:[15,107], a:[93,93]}, B:st({a:[8,180]})},
+    cleanPress: {z:.86, A:{h:[24,42], t:-25, l:[15,107], a:[93,93]}, B:st({a:[-92,-92]})},
+    thruster: {z:.86, A:{h:[23.2,44.4], t:-60, l:[10,115], a:[38,210]}, B:st({a:[-92,-92]})},
+    wallball: {z:.86, A:{h:[23.2,44.4], t:-60, l:[10,115], a:[100,-60]}, B:st({a:[-75,-80]})},
+    boxJump: {sc:"bigbox", z:.82, A:{h:[22,42], t:-55, l:[20,110], a:[130,130]}, B:st({h:[46,18], a:[30,0]})},
+    battleRope: {ex:["rope"], A:{h:[24,40], t:-75, l:[30,110], a:[-20,-10]}, B:{h:[24,40], t:-75, l:[30,110], a:[35,30]}},
+    medThrow: {z:.9, A:st({a:[-120,-130]}), B:st({a:[-20,-20]})},
+    getup: {z:.9, A:{h:[36,57], t:180, l:[-50,60], a:[-90,-90]}, B:st({h:[28,41], l:[20,95], l2:[115,175], a:[-92,-92]})},
+    sled: {sc:"sled", A:{h:[24,36], t:-28, l:[60,100], l2:[120,60], a:[0,0]}, B:{h:[24,36], t:-28, l:[120,60], l2:[60,100], a:[0,0]}},
+    tireFlip: {ex:["tire"], A:{h:[24,42], t:-25, l:[15,107], a:[93,93]}, B:st({h:[30,32], t:-75, a:[-10,-10]})},
+    jumpingJack: {A:fr({}), B:fr({a:[-60,-80], l:[70,70]})},
+    jumpRope: {ex:["jumprope"], A:st({a:[100,30]}), B:st({h:[30,29], a:[100,30], ft:60})},
+  };
+  PT.rowInverted.sc = "invbar"; S.invbar = `<path class="eqs" d="M36 26h22M56 26v35"/>`;
+  PT.preacher.sc = "stool preach"; S.preach = `<path class="eqk" d="M28 30l12 9"/>`;
+  PT.calfSeat.ex = [];
+
+  /* ---------- nome do exercício -> desenho ---------- */
+  const R = [
+    // ordem importa: o mais específico primeiro
+    [/svend|anilha \(svend/, "svend", "small"], [/landmine press|desenvolvimento landmine/, "landmine", "plate"],
+    [/supino.*(articulad|m[aá]quina|sentado)/, n => /inclinad/.test(n) ? "chestMachineUp" : /declinad/.test(n) ? "chestMachineDown" : "chestMachine", "machine"],
+    [/supino no ch[aã]o|floor press/, "pressFloor"],
+    [/supino.*inclinad|squeeze.*inclin/, "pressIncline", "plate"], [/supino.*declinad/, "pressDecline", "plate"],
+    [/tate press|squeeze press/, "pressFlat", "db"], [/supino|jm press/, "pressFlat", "plate"],
+    [/crucifixo inverso na m[aá]quina/, "rearDeltMachine", "machine"], [/crucifixo inverso na polia/, "rearDeltCable", "cable"], [/crucifixo inverso/, "rearDelt", "db"],
+    [/crucifixo.*inclinad/, "flyIncline", "db"], [/crucifixo.*declinad/, "flyDecline", "db"], [/crucifixo/, "flyFlat", "db"],
+    [/peck deck|voador/, "pecDeck", "none"],
+    [/crossover polia baixa/, "xoverLow", "cable"], [/crossover polia m[eé]dia/, "xoverMid", "cable"], [/crossover/, "xover", "cable"],
+    [/flex[aã]o n[oó]rdica/, "nordic", "none"], [/flex[aã]o lateral/, "sideBend", "db"],
+    [/flex[aã]o/, "pushup", "none"],
+    [/paralelas|mergulho na m[aá]quina|tr[ií]ceps mergulho/, "dips", "none"], [/mergulho no banco/, "benchDip", "none"],
+    [/pullover na polia|pulldown/, "straightArm", "cable"], [/pullover/, "pullover", "db"],
+    [/barra fixa/, "pullup", "-"],
+    [/puxada atr[aá]s/, "pulldownBack", "cable"], [/puxada ajoelhado/, "pulldownKneel", "cable"], [/puxada/, "pulldown", "cable"],
+    [/remada alta/, "uprightRow", "plate"], [/remada seal/, "rowSeal", "db"], [/remada.*(peito apoiado|apoio no peito)/, "rowChest", "db"],
+    [/remada invertida|remada no trx/, "rowInverted", "none"],
+    [/remada baixa/, "rowSeated", "cable"], [/remada unilateral na polia/, "rowCable1", "cable"],
+    [/remada.*(m[aá]quina|articulada)/, "rowMachine", "machine"],
+    [/remada pendlay/, "rowFlat", "plate"], [/remada yates/, "rowUpright", "plate"], [/serrote/, "rowOneArm", "db"],
+    [/remada (cavalinho|landmine|meadows)/, "rowTbar", "plate"], [/remada/, "row", "plate"],
+    [/rack pull/, "rackPull", "plate"], [/levantamento terra romeno|stiff/, "rdl", "plate"], [/levantamento terra/, "deadlift", "plate"],
+    [/good morning/, "goodMorning", "plate"],
+    [/hiperextens/, "hyper", "none"], [/superman/, "superman", "none"],
+    [/encolhimento inclinado/, "shrugIncl", "db"], [/encolhimento/, "shrug", "plate"], [/eleva[cç][aã]o em y no banco/, "yRaise", "db"], [/eleva[cç][aã]o em y/, "yFront", "db"],
+    [/desenvolvimento arnold/, "arnold", "db"], [/desenvolvimento atr[aá]s/, "ohpBack", "plate"], [/desenvolvimento unilateral/, "ohp1", "db"],
+    [/desenvolvimento (com halteres|na m[aá]quina|sentado)/, "ohpSeat", "db"], [/desenvolvimento|push press/, "ohp", "plate"],
+    [/eleva[cç][aã]o lateral (na polia|unilateral)/, "lateral1", "db"], [/eleva[cç][aã]o lateral (sentado|na m[aá]quina)/, "lateralSeat", "db"], [/eleva[cç][aã]o lateral/, "lateral", "db"],
+    [/eleva[cç][aã]o frontal alternada/, "frontRaiseAlt", "db"], [/eleva[cç][aã]o frontal/, "frontRaise", "db"],
+    [/face pull.*ajoelhado/, "facePullKneel", "rope"], [/face pull/, "facePull", "rope"],
+    [/rota[cç][aã]o interna/, "rotInt", "cable"], [/rota[cç][aã]o externa/, "rotExt", "cable"],
+    [/rosca de punho atr[aá]s/, "wristBack", "small"], [/rosca de punho/, "wrist", "small"],
+    [/rosca drag/, "curlDrag", "small"], [/rosca scott|rosca na m[aá]quina/, n => /m[aá]quina/.test(n) ? "curlMachine" : "preacher", "small"],
+    [/rosca concentrada/, "concentration", "db"], [/rosca inclinada/, "curlIncline", "db"], [/rosca spider/, "spider", "db"],
+    [/rosca bayesiana/, "bayes", "cable"], [/polia alta \(duplo/, "curlHigh", "cable"], [/rosca (alternada|martelo alternada)/, "curlAlt", "db"],
+    [/rosca (martelo|simult|zottman)/, "curl", "db"], [/rosca/, "curl", "small"],
+    [/tr[ií]ceps cruzado/, "pushdownCross", "cable"], [/tr[ií]ceps na m[aá]quina/, "pushdownSeat", "machine"],
+    [/tr[ií]ceps testa inclinado/, "skullIncl", "small"], [/tr[ií]ceps testa/, "skull", "small"], [/tr[ií]ceps franc[eê]s|extens[aã]o de tr[ií]ceps/, "overhead", "db"],
+    [/coice na polia|tr[ií]ceps coice/, "kickback", "db"], [/tr[ií]ceps/, "pushdown", "cable"],
+    [/pin[cç]a/, "farmer", "small"], [/caminhada do fazendeiro/, "farmer", "db"], [/rolo de punho/, "wroller", "none"], [/dead hang|pegada est[aá]tica/, "hang", "-"], [/hand grip/, "grip", "none"],
+    [/agachamento overhead/, "squatOver", "plate"], [/agachamento zercher/, "squatZercher", "plate"], [/agachamento frontal/, "squatFront", "plate"],
+    [/agachamento goblet/, "squatGoblet", "kb"], [/agachamento (com halteres|sum[oô] com halter)/, "squatDb", "db"],
+    [/agachamento (p[eê]ndulo|na m[aá]quina)|hack squat/, "squatMachine", "none"], [/agachamento com salto/, "squatJump", "none"],
+    [/agachamento pistol/, "pistol", "none"], [/agachamento sissy/, "sissy", "none"], [/agachamento com cinto/, "beltSquat", "none"],
+    [/agachamento b[uú]lgaro/, "bulgarian", "db"], [/agachamento/, "squat", "plate"],
+    [/leg press horizontal/, "legPressH", "none"], [/leg press vertical/, "legPressV", "none"], [/panturrilha no leg press/, "legPress", "none"], [/leg press/, "legPress", "none"],
+    [/cadeira extensora|extens[aã]o de joelho/, "legExt", "none"],
+    [/afundo lateral/, "lungeSide", "db"], [/afundo|passada/, "lunge", "db"], [/step-up/, "stepUp", "db"],
+    [/mesa flexora/, "legCurl", "none"], [/cadeira flexora/, "legCurlSeat", "none"], [/flexora em p[eé]/, "legCurlStand", "none"], [/flexora na bola/, "ballCurl", "none"],
+    [/eleva[cç][aã]o p[eé]lvica unilateral|ponte de gl[uú]teo unilateral/, "bridge1", "none"],
+    [/eleva[cç][aã]o p[eé]lvica/, "hipThrust", "plate"], [/ponte de gl[uú]teo/, "bridge", "none"],
+    [/gl[uú]teo (4 apoios|na m[aá]quina)/, "quadKick", "none"], [/gl[uú]teo na polia/, "cableKick", "-"],
+    [/cadeira abdutora/, "abductMachine", "none"], [/cadeira adutora/, "adductMachine", "none"],
+    [/abdu[cç][aã]o deitada/, "abductLying", "none"], [/abdu[cç][aã]o com el[aá]stico/, "abductBand", "none"], [/abdu[cç][aã]o/, "abductStand", "-"], [/adu[cç][aã]o/, "adductStand", "-"],
+    [/pull-through/, "pullThrough", "rope"], [/kettlebell swing/, "kbSwing", "kb"],
+    [/panturrilha.*sentado/, "calfSeat", "none"], [/panturrilha burrinho/, "calfDonkey", "none"], [/tibial/, "tibialis", "none"], [/panturrilha/, "calf", "none"],
+    [/roda abdominal/, "wheel", "none"], [/vacuum/, "vacuum", "none"],
+    [/abdominal bicicleta/, "crunchBike", "none"], [/abdominal declinado/, "crunchDecline", "none"], [/abdominal na polia/, "cableCrunch", "rope"], [/abdominal na m[aá]quina/, "machineCrunch", "machine"],
+    [/abdominal infra|eleva[cç][aã]o de pernas no banco/, "legRaise", "none"], [/abdominal tesoura/, "scissor", "none"], [/canivete/, "vup", "none"], [/abdominal remador/, "tuck", "none"],
+    [/abdominal/, "crunch", "none"], [/canoinha/, "hollow", "none"], [/dead bug/, "deadBug", "none"],
+    [/prancha/, "plank", "none"], [/escalador/, "climber", "none"], [/eleva[cç][aã]o de pernas na paralela/, "captain", "none"],
+    [/eleva[cç][aã]o de joelhos na barra/, "hangKnee", "-"], [/eleva[cç][aã]o de pernas na barra/, "hangRaise", "-"],
+    [/russian twist/, "twist", "small"], [/lenhador/, "chop", "cable"], [/pallof/, "pallof", "cable"], [/vacuum/, "vacuum", "none"],
+    [/burpee/, "burpee", "none"], [/power clean/, "clean", "plate"], [/clean and press|arranco/, "cleanPress", "plate"], [/thruster/, "thruster", "plate"],
+    [/wall ball/, "wallball", "ball"], [/box jump|salto no caixote/, "boxJump", "none"], [/corda naval/, "battleRope", "none"],
+    [/medicine ball/, "medThrow", "ball"], [/turkish/, "getup", "kb"], [/tren[oó]/, "sled", "none"], [/pneu/, "tireFlip", "none"],
+    [/polichinelo/, "jumpingJack", "none"], [/pular corda/, "jumpRope", "none"],
+  ];
+  const nrm = s => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+  function equipOf(n, def){
+    if (/kettlebell/.test(n)) return "kb";
+    if (/halter/.test(n)) return "db";
+    if (/polia|cabo|crossover|cross/.test(n)) return /corda/.test(n) ? "rope" : "cable";
+    if (/m[aá]quina|articulad|smith/.test(n) && !/smith/.test(n)) return "machine";
+    if (/anilha/.test(n)) return "small";
+    if (/barra w|barra v/.test(n)) return def === "cable" ? "cable" : "small";
+    if (/(?<!na )barra(?! fixa)/.test(n)) return def === "small" ? "small" : "plate";
+    if (/smith|trap bar|militar|terra|stiff|good morning|romeno/.test(n)) return def || "plate";
+    return def;
+  }
+  function pick(name){
+    const n = nrm(name);
+    for (const [re, key, eq] of R){
+      if (re.test(n)) {
+        const k = typeof key === "function" ? key(n) : key;
+        // "-": nunca leva equipamento na mão; "none": só se o nome pedir halter, anilha ou kettlebell
+        const e = eq === "-" ? "none" : eq === "none" ? (/halter|anilha|kettlebell/.test(n) ? equipOf(n) : "none") : equipOf(n, eq) || eq || "db";
+        return {k, eq: e, n};
+      }
+    }
+    return null;
+  }
+  const cache = new Map();
+  function svg(name){
+    if (cache.has(name)) return cache.get(name);
+    const m = pick(name) || {k:"farmer", eq:"db", n:nrm(name)}; let out = "";  // exercício criado pela pessoa e sem padrão: rapaz em pé com halteres
+    if (PT[m.k]){
+      const P = {...PT[m.k], k:m.k}, A = joints(P.A), B = joints(P.B);
+      let sc = (P.sc || "").split(" ").filter(Boolean).map(k => S[k] || "").join("");
+      if (/smith/.test(m.n)) sc += S.smith;
+      if (/box squat|caixote \(box/.test(m.n)) sc += S.boxBack;
+      if (/inclinada|inclinad/.test(m.n) && m.k === "pushup") sc += S.box;
+      if (/declinada/.test(m.n) && m.k === "pushup") sc += S.boxL;
+      if (/d[eé]ficit/.test(m.n)) sc += `<path class="eqm" d="M22 58h20v3H22z"/>`;
+      const ex = (P.ex || []).slice();
+      if (/com peso/.test(m.n) && /pullup|dips/.test(m.k)) ex.push("hipplate");
+      if (/com peso/.test(m.n) && /crunch/.test(m.k)) ex.push("chestplate");
+      if (/com peso/.test(m.n) && /plank|pushup/.test(m.k)) ex.push("backplate");
+      if (/trx/.test(m.n)) ex.push("strap");
+      const eq = /trx|invertida/.test(m.n) ? "none" : m.eq;
+      const deco = J => (P.plat ? `<path class="eqk" d="M${r1(J.foot[0] + 2)} ${r1(J.foot[1] - 7)}l${P.k === "legPressV" ? "-9 0" : "6 7"}"/>`.replace("l-9 0", `h-9`).replace(/M([\d.]+) ([\d.]+)h-9/, (x, a, b) => `M${r1(J.foot[0] - 4)} ${r1(J.foot[1] - 2)}h10`) : "")
+        + (P.lm ? `<path class="eqbar" d="M4 60L${r1(J.hand[0])} ${r1(J.hand[1])}"/>` : "");
+      const g = J => deco(J) + body(J) + gear(J, P, eq) + extra(J, ex);
+      const z = P.z ? ` transform="translate(32 61) scale(${P.z}) translate(-32 -61)"` : "";
+      out = `<svg viewBox="0 0 64 64" class="exf" aria-hidden="true">${P.nf ? "" : `<path class="flr" d="M3 61.5h58"/>`}<g${z}>${sc}<g class="ghost">${g(A, true)}</g>${g(B)}</g></svg>`;
+    }
+    cache.set(name, out);
+    return out;
+  }
+  return {svg, pick, PT};
+})();
+// a miniatura só é desenhada quando aparece na tela: a lista tem centenas de exercícios
+const exThumbObs = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.innerHTML = EXFIG.svg(e.target.dataset.exn); exThumbObs.unobserve(e.target); } }), {rootMargin:"200px"}) : null;
+function exThumbs(root){ root.querySelectorAll(".exthumb[data-exn]:empty").forEach(el => exThumbObs ? exThumbObs.observe(el) : (el.innerHTML = EXFIG.svg(el.dataset.exn))); }
+const exThumb = (n, cls = "") => `<span class="exthumb ${cls}" data-exn="${esc(n)}" aria-hidden="true"></span>`;
 
 /* ================= Estado ================= */
 const DEFAULT_SETTINGS = () => ({
@@ -2049,6 +2509,7 @@ function render(){
   destroyCharts(); clearInterval(ui.fastTick);
   document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-selected", String(b.dataset.tab === ui.tab)));
   ({hoje:renderHoje, treino:renderTreino, corpo:renderCorpo, evolucao:renderEvolucao, ajustes:renderAjustes})[ui.tab]();
+  exThumbs(document.getElementById("view"));
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => {
   ui.tab = b.dataset.tab;
@@ -3275,8 +3736,9 @@ function openExercisePicker(k, wo){
     const gi = Object.keys(EX_GROUPS);
     if (words.length) list.sort((x, y) => (norm(y.n).startsWith(words[0]) ? 1 : 0) - (norm(x.n).startsWith(words[0]) ? 1 : 0) || x.n.length - y.n.length);
     else list.sort((x, y) => (gi.indexOf(x.g) - gi.indexOf(y.g)) || x.n.localeCompare(y.n, "pt-BR"));
-    $("#exl").innerHTML = list.length ? list.map(e => `<li><button data-ex="${esc(e.n)}" aria-pressed="${sel.includes(e.n)}"><div class="rn">${esc(e.n)}</div><div class="rm">${esc(e.g)}${e.mine ? " · seu" : ""}${inWo.has(e.n) ? " · já está no treino" : ""}</div></button></li>`).join("")
+    $("#exl").innerHTML = list.length ? list.map(e => `<li><button data-ex="${esc(e.n)}" aria-pressed="${sel.includes(e.n)}">${exThumb(e.n)}<span class="exs"><span class="rn">${esc(e.n)}</span><span class="rm">${esc(e.g)}${e.mine ? " · seu" : ""}${inWo.has(e.n) ? " · já está no treino" : ""}</span></span></button></li>`).join("")
       : `<li class="note" style="padding:12px 0">Nenhum exercício com esse nome. Crie o seu logo abaixo.</li>`;
+    exThumbs($("#exl"));
     $("#exl").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => {
       const n = b.dataset.ex, i = sel.indexOf(n);
       if (i >= 0) sel.splice(i, 1); else sel.push(n);
@@ -3521,7 +3983,7 @@ function renderTreino(){
     html += `<section class="panel" style="margin-top:12px"><div class="label">${esc(woLabel(wo))}${wo.done ? " · concluído" : ""}</div><div class="prog-name">${esc(wo.name)}</div>`;
     if (!wo.ex.length) html += `<p class="note" style="margin:6px 0 0">Nenhum exercício ainda. Toque em "Adicionar exercício" e escolha da lista.</p>`;
     wo.ex.forEach((e, ei) => {
-      html += `<div class="ex"><div class="ex-h"><h4>${esc(e.n)}</h4><span class="tg">${workSets(e).length}x${esc(e.reps)}</span>
+      html += `<div class="ex"><div class="ex-h">${exThumb(e.n, "sm")}<h4>${esc(e.n)}</h4><span class="tg">${workSets(e).length}x${esc(e.reps)}</span>
         ${wo.done ? "" : `<span class="ex-tools"><button class="mini wu" data-wu="${ei}" aria-label="Aquecimento de ${esc(e.n)}" title="Aquecimento">A</button><button class="mini" data-addset="${ei}" aria-label="Mais uma série de ${esc(e.n)}">+</button><button class="mini" data-rmset="${ei}" aria-label="Uma série a menos de ${esc(e.n)}" ${e.sets.length <= 1 ? "disabled" : ""}>−</button><button class="mini del" data-rmex="${ei}" aria-label="Tirar ${esc(e.n)} do treino">×</button></span>`}</div><div class="hint">${progressionHint(e, k)}${(r => r ? ` <span class="rm1">1RM est. <b>${fmtKg(Math.round(r*2)/2)} kg</b></span>` : "")(exE1rm(e))}</div>
         <div class="sets"><span></span><span class="sets-h">kg</span><span class="sets-h">reps</span><span></span>
         ${e.sets.map((s, si) => `<span class="sn${s.w ? " w" : ""}">${s.w ? "A" + (e.sets.slice(0, si + 1).filter(x => x.w).length) : e.sets.slice(0, si + 1).filter(x => !x.w).length}</span>
