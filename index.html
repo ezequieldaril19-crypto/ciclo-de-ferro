@@ -68,6 +68,10 @@ button{cursor:pointer}
   text-shadow:-2px 0 var(--red), 2px 0 var(--blue)}
 .brand b{font-weight:400;color:var(--ink);background:var(--red);padding:0 6px 2px;margin-left:2px;display:inline-block;transform:rotate(1.5deg);text-shadow:none;
   clip-path:polygon(2% 8%,98% 0,100% 88%,4% 100%)}
+/* cabeçalho sem título: só uma faixa preta que esconde o conteúdo rolando por baixo */
+.top{background:var(--void)!important;padding-block:0!important;height:10px;overflow:hidden}
+.top .brand{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.top .sync{display:none!important}
 .sync{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:12px;white-space:nowrap;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;font-weight:600}
 .sync i{width:7px;height:7px;border-radius:50%;background:var(--dim);display:block}
 .sync.on i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
