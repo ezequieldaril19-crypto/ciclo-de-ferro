@@ -294,10 +294,14 @@ details.set > summary small{flex:1;min-width:0;text-align:right;color:var(--mute
 .sheet.tall{height:94%;max-height:94%}
 .sheet.tall .inner{flex:1;min-height:0;overflow:hidden;gap:8px;padding-top:18px;padding-bottom:0}
 .sheet.tall h3{font-size:22px}
-.qtools{display:flex;gap:6px}
-.qtools > *{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px 5px;background:var(--panel-2);border:1px solid var(--line-2);font-size:11px;font-weight:700;letter-spacing:.02em;cursor:pointer;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.qtools > *{all:unset;box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:9px;padding:7px 10px;min-height:46px;background:var(--panel-2);border:1px solid var(--line-2);cursor:pointer}
 .qtools > [hidden]{display:none}
-.qtools i{font-style:normal;font-size:17px;line-height:1.1}
+.qtools > :last-child:nth-child(odd){grid-column:1 / -1}
+.qtools i{font-style:normal;font-size:20px;line-height:1;flex:none;width:24px;text-align:center}
+.qtools span{min-width:0;display:flex;flex-direction:column}
+.qtools b{font-size:13.5px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtools small{font-size:11.5px;color:var(--muted);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qtools #aiTalk,.qtools #aiPhotoL{border-color:var(--blue)}
 .qtools > *:active{background:var(--red)}
 .qtools > *:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
@@ -2363,11 +2367,10 @@ function openFoodSheet({meal, edit, editFood, newFood, start, pick, back, exclud
   }
   function searchView(){
     openSheet(`${sheetHead(pick ? "Adicionar ingrediente" : `Adicionar em ${esc(mealName(mealId))}`)}
-      <div class="row"><input id="q" type="search" placeholder="${scope === "rec" ? "Buscar nas suas receitas" : scope === "mine" ? "Buscar nos seus alimentos" : "Buscar: frango grelhado, arroz, ovo…"}" autocomplete="off" aria-label="Buscar alimento" class="grow">
-        <button class="iconbtn" id="scanBtn" aria-label="Buscar pelo código de barras" title="Código de barras" style="flex:none;width:48px;height:46px"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></button></div>
+      <div class="row"><input id="q" type="search" placeholder="${scope === "rec" ? "Buscar nas suas receitas" : scope === "mine" ? "Buscar nos seus alimentos" : "Buscar: frango grelhado, arroz, ovo…"}" autocomplete="off" aria-label="Buscar alimento" class="grow"></div>
       <div class="qtools" role="group" aria-label="Outras formas de adicionar">${pick
-        ? `<button id="pickBack" aria-label="Voltar para a receita"><i>↩</i>Receita</button><button id="newFood" aria-label="Cadastrar novo alimento"><i>🥫</i>Novo alimento</button>`
-        : `<button id="aiTalk" hidden aria-label="Falar ou escrever o que comeu"><i>🎤</i>Falar</button><label id="aiPhotoL" hidden role="button" tabindex="0" aria-label="Foto do prato"><i>📷</i>Foto<input id="aiPhoto" type="file" accept="image/*" capture="environment" hidden></label><button id="quickBtn" aria-label="Adição rápida: só calorias e macros"><i>⚡</i>Rápida</button><button id="newFood" aria-label="Cadastrar novo alimento"><i>🥫</i>Alimento</button><button id="newRec" aria-label="Criar nova receita"><i>🍳</i>Receita</button>`}</div>
+        ? `<button id="pickBack" aria-label="Voltar para a receita"><i>↩</i><span><b>Voltar</b><small>para a receita</small></span></button><button id="scanBtn" aria-label="Buscar pelo código de barras"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:auto"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></i><span><b>Código de barras</b><small>escanear a embalagem</small></span></button><button id="newFood" aria-label="Cadastrar novo alimento"><i>🥫</i><span><b>Novo alimento</b><small>cadastrar do rótulo</small></span></button>`
+        : `<button id="aiTalk" hidden aria-label="Falar ou escrever o que comeu"><i>🎤</i><span><b>Falar</b><small>diga o que comeu</small></span></button><label id="aiPhotoL" hidden role="button" tabindex="0" aria-label="Foto do prato"><i>📷</i><span><b>Foto do prato</b><small>a IA calcula</small></span><input id="aiPhoto" type="file" accept="image/*" capture="environment" hidden></label><button id="scanBtn" aria-label="Buscar pelo código de barras"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" style="display:block;margin:auto"><path d="M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3M7 8v8M10 8v8M13 8v8M16 8v8"/></svg></i><span><b>Código de barras</b><small>escanear a embalagem</small></span></button><button id="quickBtn" aria-label="Adição rápida: só calorias e macros"><i>⚡</i><span><b>Só os números</b><small>kcal e macros</small></span></button><button id="newFood" aria-label="Cadastrar novo alimento"><i>🥫</i><span><b>Novo alimento</b><small>cadastrar do rótulo</small></span></button><button id="newRec" aria-label="Criar nova receita"><i>🍳</i><span><b>Nova receita</b><small>juntar ingredientes</small></span></button>`}</div>
       <div class="seg scope" role="group" aria-label="Onde buscar">${(Community ? [["all","Todos"],["mine","Meus"],["rec","Receitas"],["com","Comunidade"]] : [["all","Todos"],["mine","Meus alimentos"],["rec","Receitas"]]).map(([v,l]) => `<button data-sc="${v}" aria-pressed="${scope === v}">${l}</button>`).join("")}</div>
       <div class="sscroll" id="sscroll">
         <ul class="results saved" id="sav"></ul>
