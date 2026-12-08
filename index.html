@@ -206,6 +206,9 @@ label.btn{display:block;text-align:center;cursor:pointer;line-height:1.2}
 .sheet::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,var(--red),var(--blue))}
 .sheet:focus{outline:none}
 .sheet .inner{max-width:520px;width:100%;margin:0 auto;padding:22px 16px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+/* sem barra de rolagem aparecendo nas folhas e listas (a rolagem continua funcionando) */
+.sheet .inner,.sheet .results,.sscroll,.chips{scrollbar-width:none;-ms-overflow-style:none}
+.sheet .inner::-webkit-scrollbar,.sheet .results::-webkit-scrollbar,.sscroll::-webkit-scrollbar,.chips::-webkit-scrollbar{display:none}
 .sheet h3{font-family:var(--f-display);font-weight:400;font-size:26px;margin:0;line-height:1.1;min-width:0;overflow-wrap:anywhere}
 .sheet .x{margin-left:auto;flex:none}
 .results{list-style:none;margin:0;padding:0;max-height:44vh;overflow:auto;border-top:1px solid var(--line)}
