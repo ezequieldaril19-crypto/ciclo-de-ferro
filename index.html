@@ -291,21 +291,24 @@ details.set > summary small{flex:1;min-width:0;text-align:right;color:var(--mute
 .gm input[type=range]{width:100%;margin:8px 0 2px;accent-color:var(--red);height:22px}
 .gm.p input[type=range]{accent-color:var(--prot)} .gm.c input[type=range]{accent-color:#d9d6ce}
 /* Busca de alimentos: folha alta, ferramentas numa barra só e lista ocupando o resto */
-.sheet.tall{height:94%;max-height:94%}
-.sheet.tall .inner{flex:1;min-height:0;overflow:hidden;gap:8px;padding-top:18px;padding-bottom:0}
-.sheet.tall h3{font-size:22px}
-.qtools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.qtools > *{all:unset;box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:9px;padding:7px 10px;min-height:46px;background:var(--panel-2);border:1px solid var(--line-2);cursor:pointer}
+/* busca: o topo fica compacto e a folha ocupa a tela toda, para sobrar espaço para a lista */
+.sheet.tall{height:calc(100% - env(safe-area-inset-top,0px) - 4px);max-height:none}
+.sheet.tall .inner{flex:1;min-height:0;overflow:hidden;gap:6px;padding-top:14px;padding-bottom:0}
+.sheet.tall h3{font-size:18px}
+.sheet.tall .x{width:34px;height:34px;font-size:18px}
+.sheet.tall #q{padding:8px 12px}
+.qtools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.qtools > *{all:unset;box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:6px;padding:4px 7px;min-height:38px;background:var(--panel-2);border:1px solid var(--line-2);cursor:pointer}
 .qtools > [hidden]{display:none}
-.qtools > :last-child:nth-child(odd){grid-column:1 / -1}
-.qtools i{font-style:normal;font-size:20px;line-height:1;flex:none;width:24px;text-align:center}
+.qtools i{font-style:normal;font-size:16px;line-height:1;flex:none;width:18px;text-align:center}
+.qtools i svg{width:18px;height:18px}
 .qtools span{min-width:0;display:flex;flex-direction:column}
-.qtools b{font-size:13.5px;font-weight:700;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qtools small{font-size:11.5px;color:var(--muted);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qtools b{font-size:12px;font-weight:700;line-height:1.1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.qtools small{display:none}
 .qtools #aiTalk,.qtools #aiPhotoL{border-color:var(--blue)}
 .qtools > *:active{background:var(--red)}
 .qtools > *:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
-.sheet.tall .seg.scope button{padding:7px 2px}
+.sheet.tall .seg.scope button{padding:6px 2px;font-size:11.5px}
 .sscroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;margin:0 -16px;padding:0 16px calc(14px + env(safe-area-inset-bottom,0px))}
 .sscroll .results{max-height:none;overflow:visible}
 .sscroll .results li button{padding:7px 2px}
