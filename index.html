@@ -212,8 +212,9 @@ label.btn{display:block;text-align:center;cursor:pointer;line-height:1.2}
 .results li button{all:unset;display:block;width:100%;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}
 .results li button:hover,.results li button:focus-visible{background:var(--panel-2)}
 /* ilustração do exercício */
-#exl li button{display:flex;align-items:center;gap:12px;padding:7px 2px}
-#exl .exs{min-width:0;display:flex;flex-direction:column}
+#exl .expv{display:flex;align-items:center;gap:12px;padding:8px 2px 10px;border-bottom:1px solid var(--line)}
+#exl .expv svg{width:120px;height:120px;flex:none;background:var(--panel-2)}
+#exl .expv .note{margin:0;font-size:12px}
 .exthumb{width:48px;height:48px;flex:none;background:var(--panel-2);display:block}
 .exthumb.sm{width:40px;height:40px;align-self:center}
 .exthumb svg{width:100%;height:100%;display:block}
@@ -312,7 +313,7 @@ details.set > summary small{flex:1;min-width:0;text-align:right;color:var(--mute
 .sheet.tall .x{width:34px;height:34px;font-size:18px}
 .sheet.tall #q{padding:8px 12px}
 /* grupos de exercício numa linha que desliza, para a lista ficar com o espaço */
-#exg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
+#exg{flex:none;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px 2px}
 #exg::-webkit-scrollbar{display:none}
 #exg .chip{flex:none}
 .qtools{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
@@ -3725,6 +3726,8 @@ function openExercisePicker(k, wo){
       <div class="field" style="margin-top:8px"><label for="exNewG">Grupo</label><select id="exNewG">${Object.keys(EX_GROUPS).map(g => `<option>${esc(g)}</option>`).join("")}</select></div>
       <button class="btn ghost wide" id="exNewOk" style="margin-top:8px">Criar e marcar</button></details>`);
   const inWo = new Set(wo.ex.map(e => e.n));
+  let lastTap = null;
+  const exPreview = n => `<div class="expv">${EXFIG.svg(n)}<p class="note">Clarinho: começo do movimento. Branco: fim.</p></div>`;
   const okBtn = $("#exOk");
   const updOk = () => { okBtn.textContent = sel.length ? `Adicionar ${sel.length} ${sel.length === 1 ? "exercício" : "exercícios"}` : "Escolha os exercícios"; okBtn.disabled = !sel.length; };
   const draw = () => {
@@ -3736,13 +3739,16 @@ function openExercisePicker(k, wo){
     const gi = Object.keys(EX_GROUPS);
     if (words.length) list.sort((x, y) => (norm(y.n).startsWith(words[0]) ? 1 : 0) - (norm(x.n).startsWith(words[0]) ? 1 : 0) || x.n.length - y.n.length);
     else list.sort((x, y) => (gi.indexOf(x.g) - gi.indexOf(y.g)) || x.n.localeCompare(y.n, "pt-BR"));
-    $("#exl").innerHTML = list.length ? list.map(e => `<li><button data-ex="${esc(e.n)}" aria-pressed="${sel.includes(e.n)}">${exThumb(e.n)}<span class="exs"><span class="rn">${esc(e.n)}</span><span class="rm">${esc(e.g)}${e.mine ? " · seu" : ""}${inWo.has(e.n) ? " · já está no treino" : ""}</span></span></button></li>`).join("")
+    $("#exl").innerHTML = list.length ? list.map(e => `<li><button data-ex="${esc(e.n)}" aria-pressed="${sel.includes(e.n)}"><div class="rn">${esc(e.n)}</div><div class="rm">${esc(e.g)}${e.mine ? " · seu" : ""}${inWo.has(e.n) ? " · já está no treino" : ""}</div></button>${e.n === lastTap && sel.includes(e.n) ? exPreview(e.n) : ""}</li>`).join("")
       : `<li class="note" style="padding:12px 0">Nenhum exercício com esse nome. Crie o seu logo abaixo.</li>`;
-    exThumbs($("#exl"));
     $("#exl").querySelectorAll("[data-ex]").forEach(b => b.onclick = () => {
       const n = b.dataset.ex, i = sel.indexOf(n);
       if (i >= 0) sel.splice(i, 1); else sel.push(n);
       b.setAttribute("aria-pressed", String(i < 0)); updOk();
+      // ao marcar, o desenho do exercício aparece logo abaixo dele (só o último tocado)
+      $("#exl").querySelectorAll(".expv").forEach(x => x.remove());
+      lastTap = i < 0 ? n : null;
+      if (lastTap){ b.insertAdjacentHTML("afterend", exPreview(n)); b.nextElementSibling.scrollIntoView({block:"nearest", behavior:"smooth"}); }
     });
   };
   $("#exq").oninput = draw;
